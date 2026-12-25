@@ -441,7 +441,7 @@ function renderCh(ch){
   if(!S.me)me='<div class="card">Verbinde …</div>';
   else if(!mine.length){
     me=solo&&players.length?'<div class="card">Das ist eine Solo-Challenge.</div>':ended?'<div class="card">Diese Challenge ist vorbei.</div>':
-      `<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}</div>`;
+      `${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}</div>`;
   } else {
     const ed=editing&&editing!=='new'?S.goals[editing]:null;
     const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Ziel erhöhen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
