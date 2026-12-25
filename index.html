@@ -162,10 +162,22 @@ const MAXGOALS=3;           // so viele Ziele darf eine Person pro Challenge hab
 const PARTIAL=true;         // Spendenkonto sinkt anteilig mit jedem Fortschritt
 const EXTRAS={joker:true,bravo:true,poke:true};
 const PRESETS=[ // Auswahl beim Mitmachen
-  {what:'Liegestütze',unit:'Stück',area:'Sport',ph:50},{what:'Lesen',unit:'Seiten',area:'Lesen',ph:100},
-  {what:'Meditieren',unit:'Minuten',area:'Meditation',ph:60},{what:'Laufen',unit:'km',area:'Sport',ph:15},
-  {what:'Yoga',unit:'Minuten',area:'Sport',ph:90},{what:'Früh ins Bett',unit:'Abende',area:'Schlaf',ph:4},
+  {what:'Liegestütze',unit:'Stück',area:'Sport',ph:50},{what:'Laufen',unit:'km',area:'Sport',ph:15},
+  {what:'Yoga',unit:'Minuten',area:'Sport',ph:90},{what:'Lesen',unit:'Seiten',area:'Lesen',ph:100},
+  {what:'Meditieren',unit:'Minuten',area:'Meditation',ph:60},{what:'Musik oder Kreatives',unit:'Minuten',area:'Kreativ',ph:120},
+  {what:'Früh ins Bett',unit:'Abende',area:'Schlaf',ph:4,clock:'23:00'},{what:'Früh aufstehen',unit:'Tage',area:'Schlaf',ph:5,clock:'07:00'},
+  {what:'Ohne Alkohol',unit:'Tage',area:'Ernährung',ph:5},{what:'Ohne Süßes',unit:'Tage',area:'Ernährung',ph:5},
+  {what:'Handyfrei am Abend',unit:'Abende',area:'Sonstiges',ph:4},
   {what:'Eigenes Ziel',custom:true}];
+const isDays=g=>g&&(g.unit==='Tage'||g.unit==='Abende');
+const hasClock=g=>g&&(g.what==='Früh ins Bett'||g.what==='Früh aufstehen');
+const step=g=>isDays(g)?[1]:[1,5,10];
+function goalLabel(g,t){t=t??g.target;
+  if(g.what==='Früh ins Bett')return (g.clock?`Vor ${g.clock} Uhr ins Bett`:'Früh ins Bett')+`, ${t} ${g.unit}`;
+  if(g.what==='Früh aufstehen')return (g.clock?`Bis ${g.clock} Uhr aufstehen`:'Früh aufstehen')+`, ${t} ${g.unit}`;
+  if(isDays(g))return `${g.what}, ${t} ${g.unit}`;
+  return `${t} ${g.unit==='Stück'?'':g.unit+' '}${g.what}`.replace(/\s+/g,' ');
+}
 const AREAS=['Sport','Meditation','Lesen','Ernährung','Schlaf','Kreativ','Sonstiges'];
 const AVC=['#bfe3ff','#ffd6cf','#d9f2dc','#e9ddff','#ffe8b8','#cdeff0','#f9d5ec','#dfe6ee'];
 const POKES=['Komm, du schaffst das!','Ich glaub an dich!','Los, ich will nicht für dich zahlen 😅','Heute ist ein guter Tag dafür!'];
@@ -284,7 +296,7 @@ function endDemo(){for(const k in DEMO){for(const id in DEMO[k])delete S[k][id];
 async function addProgress(ch,g,idx,f){
   const cid=g.id+'~'+idx,c=S.checks[cid];
   const body={...(c||{id:cid,goal:g.id,ch:ch.id,uid:S.me,period:idx,progress:0,target:g.target,note:''}),at:Date.now()};
-  f(body);S.checks[cid]=body;render();
+  f(body);if(isDays(g))body.progress=Math.min(7,body.progress);S.checks[cid]=body;render();
   await w(()=>D('checkins/'+cid).set(body));
 }
 const plus=n=>c=>{c.progress=Math.max(0,r2((c.progress||0)+n))};
@@ -360,10 +372,10 @@ function renderHome(list){
     const o=own(ch,S.me),op=openOf(ch,S.me),others=playersOf(ch.id).filter(u=>u!==S.me),multi=gs.length>1;
     const when=!started?`startet ${fmt(ch.start)}`:ended?'beendet':`Woche ${cur+1} von ${ch.count}`;
     const rows=gs.map(g=>{const e=evalP(ch,g,pi,cur),pct=Math.round(e.frac*100);
-      return live?`<div style="margin-top:${multi?14:16}px"><div class="goal" style="margin:0 0 8px"><span><b style="${multi?'font-size:18px':''}">${e.prog}</b> <span class="meta">von ${g.target} ${esc(g.unit)} ${esc(g.what)}</span></span><span class="pill ${e.ok?'good':''}">${e.r==='joker'?'Joker':pct+' %'}</span></div>
+      return live?`<div style="margin-top:${multi?14:16}px"><div class="goal" style="margin:0 0 8px"><span><b style="${multi?'font-size:18px':''}">${e.prog}</b> <span class="meta">von ${esc(goalLabel(g))}</span></span><span class="pill ${e.ok?'good':''}">${e.r==='joker'?'Joker':pct+' %'}</span></div>
         <div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>
-        <div class="row" style="margin-top:10px">${[1,5,10].map(n=>`<button class="plus sm" data-quick="${esc(g.id)}" data-n="${n}" aria-label="${n} ${esc(g.unit)} ${esc(g.what)} eintragen">+${n}</button>`).join('')}</div></div>`
-      :`<p class="meta" style="margin-top:12px">${g.target} ${esc(g.unit)} ${esc(g.what)} pro Woche</p>`}).join('');
+        <div class="row" style="margin-top:10px">${step(g).map(n=>`<button class="plus sm" data-quick="${esc(g.id)}" data-n="${n}" aria-label="${n} ${esc(g.unit)} ${esc(g.what)} eintragen">+${n}</button>`).join('')}</div></div>`
+      :`<p class="meta" style="margin-top:12px">${esc(goalLabel(g))} pro Woche</p>`}).join('');
     return `<article class="card gcard" tabindex="0" data-go="${esc(ch.id)}">
       <div class="row sb"><h3>${esc(ch.name)}</h3><span class="pill ${live?'pri':''}">${when}</span></div>
       ${rows}
@@ -421,16 +433,17 @@ function pickerForm(slots,first){
   <div class="chips">${PRESETS.map((p,i)=>`<button type="button" data-pick="${i}" class="${pick.has(i)?'on':''}" aria-pressed="${pick.has(i)}" ${!pick.has(i)&&pick.size>=slots?'disabled':''}>${esc(p.what)}</button>`).join('')}</div>
   ${sel.length?`<div style="margin-top:16px">${sel.map(i=>{const p=PRESETS[i],v=pickVals[i]||{};return p.custom?
     `<div class="pickrow" style="grid-template-columns:minmax(0,1fr) 90px 100px"><div><label for="pw${i}" style="margin-top:0">Was?</label><input id="pw${i}" data-pv="${i}" data-k="what" maxlength="40" required value="${esc(v.what||'')}" placeholder="z. B. Gitarre üben"></div><div><label for="pt${i}" style="margin-top:0">Pro Woche</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="3"></div><div><label for="pu${i}" style="margin-top:0">Einheit</label><input id="pu${i}" data-pv="${i}" data-k="unit" maxlength="20" value="${esc(v.unit||'')}" placeholder="Mal"></div></div>`
-    :`<div class="pickrow"><div><b>${esc(p.what)}</b><div class="meta">${esc(p.unit)} pro Woche</div></div><div><label for="pt${i}" class="meta" style="margin:0 0 4px;font-weight:500">Wie viel?</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="z. B. ${p.ph}"></div></div>`}).join('')}</div>`:''}
+    :`<div class="pickrow" ${p.clock?'style="grid-template-columns:minmax(0,1fr) 100px 90px"':''}><div><b>${esc(p.what)}</b><div class="meta">${isDays(p)?esc(p.unit)+' pro Woche, höchstens 7':esc(p.unit)+' pro Woche'}</div></div>${p.clock?`<div><label for="pc${i}" class="meta" style="margin:0 0 4px;font-weight:500">${p.what==='Früh ins Bett'?'Vor':'Bis'} Uhrzeit</label><input id="pc${i}" data-pv="${i}" data-k="clock" type="time" required value="${esc(v.clock||p.clock)}"></div>`:''}<div><label for="pt${i}" class="meta" style="margin:0 0 4px;font-weight:500">${isDays(p)?esc(p.unit):'Wie viel?'}</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" ${isDays(p)?'max="7"':''} required value="${esc(v.target||'')}" placeholder="z. B. ${p.ph}"></div></div>`}).join('')}</div>`:''}
   <div class="row" style="margin-top:18px"><button class="pri" type="submit" style="flex:1" ${sel.length?'':'disabled'}>${first?'Ich bin dabei':'Hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div></form>`;
 }
 function goalForm(ch,g,started,first){
-  const raise=!!(g&&started);
+  const raise=!!(g&&started),ck=hasClock(g),mx=isDays(g)?'max="7"':'';
   return `<form id="fgoal" data-gid="${g?esc(g.id):''}">
   ${raise?'<p class="hint">Nach dem Start kannst du ein Ziel nur noch erhöhen. Es gilt ab nächster Woche.</p>':first?'<p class="hint">Nimm, was du auch in einer vollen Woche schaffst. Lieber etwas weniger und durchziehen.</p>':'<p class="hint">Dein Spendenkonto bleibt bei 8 € und verteilt sich auf deine Ziele.</p>'}
   <div class="grid2"><div><label for="g_area">Bereich</label><select id="g_area" ${raise?'disabled':''}>${AREAS.map(a=>`<option ${g&&g.area===a?'selected':''}>${a}</option>`).join('')}</select></div>
   <div><label for="g_what">Was?</label><input id="g_what" maxlength="40" required value="${esc(g?g.what:'')}" placeholder="z. B. Liegestütze" ${raise?'disabled':''}></div>
-  <div><label for="g_target">Wie viel pro Woche?</label><input id="g_target" type="number" inputmode="numeric" min="${raise?g.target+1:1}" step="1" required value="${g?(raise?g.target+1:g.target):''}" placeholder="z. B. 50"></div>
+  <div><label for="g_target">Wie viel pro Woche?</label><input id="g_target" type="number" inputmode="numeric" min="${raise&&!ck?g.target+1:raise?g.target:1}" ${mx} step="1" required value="${g?(raise&&!ck&&!(isDays(g)&&g.target>=7)?g.target+1:g.target):''}" placeholder="z. B. 50"></div>
+  ${ck?`<div><label for="g_clock">${g.what==='Früh ins Bett'?'Vor':'Bis'} Uhrzeit</label><input id="g_clock" type="time" required value="${esc(g.clock||(g.what==='Früh ins Bett'?'23:00':'07:00'))}"></div>`:''}
   <div><label for="g_unit">Einheit</label><input id="g_unit" maxlength="20" value="${esc(g?g.unit:'')}" placeholder="Stück, Minuten, Seiten" ${raise?'disabled':''}></div></div>
   <div class="row" style="margin-top:20px"><button class="pri" type="submit" style="flex:1">${g?(raise?'Ziel erhöhen':'Ziel speichern'):first?'Ich bin dabei':'Ziel hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div>
   ${g&&!started?'<p style="margin-top:10px"><button type="button" class="ghost sm" id="g_del">Ziel entfernen</button></p>':''}</form>`;
@@ -441,16 +454,16 @@ function goalCard(ch,g,cur,pi,many){
   const ja=jokersAllowed(ch),ju=jokersUsed(g),jh=!!(e.c&&e.c.joker);
   const bravos=EXTRAS.bravo?votesOn('bravo',g.id+'~'+idx).map(v=>v.voter):[];
   const pokes=EXTRAS.poke&&!e.ok?votesOn('poke',g.id+'~'+idx).sort((a,b)=>(b.at||0)-(a.at||0)):[];
-  return `<div class="card"><div class="row sb"><span class="meta">${showPrev?'Letzte Woche':'Diese Woche'} · <b style="color:var(--ink)">${esc(g.what)}</b></span>${e.r==='joker'?'<span class="pill">Joker</span>':e.reached?'<span class="pill good">Geschafft +1</span>':e.r==='ahead'?'<span class="pill good">Vorgearbeitet</span>':`<span class="pill">${pct} %</span>`}</div>
+  return `<div class="card"><div class="row sb"><span class="meta">${showPrev?'Letzte Woche':'Diese Woche'} · <b style="color:var(--ink)">${esc(hasClock(g)&&g.clock?goalLabel(g).split(',')[0]:g.what)}</b></span>${e.r==='joker'?'<span class="pill">Joker</span>':e.reached?'<span class="pill good">Geschafft +1</span>':e.r==='ahead'?'<span class="pill good">Vorgearbeitet</span>':`<span class="pill">${pct} %</span>`}</div>
     <p class="big" style="margin-top:10px">${e.prog} <small>/ ${e.target} ${esc(g.unit)}</small></p>
     ${e.carry>0?`<p class="hint pos" style="margin-top:6px">+ ${fmtN(r2(e.carry*e.target))} ${esc(g.unit)} vorgearbeitet aus der Woche davor</p>`:''}
     ${e.extra>0?`<p class="hint pos" style="margin-top:6px">${fmtN(e.extra)} ${esc(g.unit)} extra. ${idx<ch.count-1?'Die zählen für die nächsten Wochen und senken dein Spendenkonto weiter.':'Das ist die letzte Woche, Respekt!'}</p>`:''}
     <div class="bar ${e.ok?'ok':''}" style="margin-top:14px;height:10px"><span style="width:${pct}%"></span></div>
-    <div class="row" style="margin-top:16px">${[1,5,10].map(n=>`<button class="plus" data-add="${n}" data-gid="${gid}">+${n}</button>`).join('')}<button data-add="-1" data-gid="${gid}" aria-label="Eins abziehen">−1</button></div>
+    <div class="row" style="margin-top:16px">${step(g).map(n=>`<button class="plus" data-add="${n}" data-gid="${gid}">+${n}</button>`).join('')}<button data-add="-1" data-gid="${gid}" aria-label="Eins abziehen">−1</button></div>
     <form class="row fadd" data-gid="${gid}" style="margin-top:8px"><input type="number" inputmode="decimal" step="any" placeholder="Andere Menge" aria-label="Andere Menge für ${esc(g.what)}" style="flex:1 1 8em"><button type="submit">Eintragen</button></form>
     <input class="fnote" data-gid="${gid}" maxlength="140" value="${esc(e.c?e.c.note:'')}" placeholder="Notiz für die anderen (optional)" aria-label="Notiz" style="margin-top:8px">
     ${pokes.length||bravos.length?`<div class="msgs">${bravos.length?`<div class="m"><b>Bravo</b> von ${bravos.map(u=>`<span data-uid="${esc(u)}">${esc(name(u))}</span>`).join(', ')}!</div>`:''}${pokes.map(v=>`<div class="m"><b data-uid="${esc(v.voter)}">${esc(name(v.voter))}</b>: „${esc(v.text||'Los!')}“</div>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:14px">${EXTRAS.joker&&(!e.ok||jh)&&(ju<ja||jh)?`<button class="ghost sm" data-joker="${gid}">${jh?'Joker zurücknehmen':`Joker setzen (${ja-ju} übrig)`}</button>`:''}<button class="ghost sm" data-edit="${gid}">Ziel erhöhen</button>${many?`<button class="ghost sm danger" data-delgoal="${gid}">Ziel löschen</button>`:''}</div>${delGoal===g.id?`<div class="msgs"><div class="m"><b>„${esc(g.what)}“ wirklich löschen?</b> Alle Einträge zu diesem Ziel sind dann weg.<div class="row" style="margin-top:10px"><button class="sm dfill" data-delgoalok="${gid}">Ja, löschen</button><button class="sm" data-delno="1">Abbrechen</button></div></div></div>`:''}</div>`;
+    <div class="row" style="margin-top:14px">${EXTRAS.joker&&(!e.ok||jh)&&(ju<ja||jh)?`<button class="ghost sm" data-joker="${gid}">${jh?'Joker zurücknehmen':`Joker setzen (${ja-ju} übrig)`}</button>`:''}<button class="ghost sm" data-edit="${gid}">${hasClock(g)?'Ziel ändern':'Ziel erhöhen'}</button>${many?`<button class="ghost sm danger" data-delgoal="${gid}">Ziel löschen</button>`:''}</div>${delGoal===g.id?`<div class="msgs"><div class="m"><b>„${esc(g.what)}“ wirklich löschen?</b> Alle Einträge zu diesem Ziel sind dann weg.<div class="row" style="margin-top:10px"><button class="sm dfill" data-delgoalok="${gid}">Ja, löschen</button><button class="sm" data-delno="1">Abbrechen</button></div></div></div>`:''}</div>`;
 }
 
 function delBox(ch,mine,players,solo){
@@ -495,7 +508,7 @@ function renderCh(ch){
     const ed=editing&&editing!=='new'?S.goals[editing]:null;
     const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Ziel erhöhen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
       :live?goalCard(ch,g,cur,pi,mine.length>1)
-      :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${g.target} ${esc(g.unit)} ${esc(g.what)} pro Woche</h3>${!started?`<p class="hint">Eintragen geht ab dem ${fmt(ch.start)}.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
+      :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${esc(goalLabel(g))} pro Woche</h3>${!started?`<p class="hint">Eintragen geht ab dem ${fmt(ch.start)}.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
     me=parts.join('<div style="height:12px"></div>');
     if(editing==='new')me+=`<div style="height:12px"></div><div class="card"><h3>Weitere Ziele</h3>${pickerForm(MAXGOALS-mine.length,false)}</div>`;
     const bar=[];
@@ -525,7 +538,7 @@ function renderCh(ch){
       const lines=gs.map(g=>{const e=evalP(ch,g,pi,cur),pct=started?Math.round(e.frac*100):0,bid=g.id+'~'+pi;if(!started)e.ok=false;
         const vb=!!myVote('bravo',bid),nb=votesOn('bravo',bid).length;
         const act=!isMe&&mine.length&&live?(e.ok?(EXTRAS.bravo?`<button class="xs ${vb?'on':''}" data-vote="bravo" data-t="${esc(bid)}" aria-pressed="${vb}">Bravo${nb?' '+nb:''}</button>`:''):(EXTRAS.poke?`<button class="xs" data-poke="${esc(bid)}" data-who="${esc(u)}" data-rest="${esc(r2(e.target-e.prog)+' '+(g.unit||'')+' '+(g.what||''))}">Anstupsen</button>`:'')):'';
-        return `<div class="tg"><div class="gr"><span class="gl"><b>${g.target} ${esc(g.unit==='Stück'?'':g.unit)} ${esc(g.what)}</b>${live?` <span class="meta">· ${e.prog} geschafft${e.r==='joker'?' · Joker':''}${e.r==='ahead'?' · vorgearbeitet':''}</span>`:' <span class="meta">pro Woche</span>'}</span>${act}${disp?`<b class="gp ${e.ok?'pos':''}">${pct} %</b>`:''}</div>
+        return `<div class="tg"><div class="gr"><span class="gl"><b>${esc(goalLabel(g))}</b>${live?` <span class="meta">· ${e.prog} geschafft${e.r==='joker'?' · Joker':''}${e.r==='ahead'?' · vorgearbeitet':''}</span>`:' <span class="meta">pro Woche</span>'}</span>${act}${disp?`<b class="gp ${e.ok?'pos':''}">${pct} %</b>`:''}</div>
           ${disp?`<div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>`:''}
           ${e.c&&e.c.note&&live?`<p class="note">„${esc(e.c.note)}“</p>`:''}
           ${act?`<div id="pk-${esc(bid)}"></div>`:''}</div>`}).join('');
@@ -555,6 +568,7 @@ function renderCh(ch){
   ${stepsHTML().replace('margin:28px','margin:12px')}
   <p class="hint" style="margin-top:18px">Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*ch.count)} und sinkt anteilig mit jedem Fortschritt. Was du über dein Wochenziel hinaus schaffst, wird auf die nächsten Wochen angerechnet (nicht auf verpasste Wochen). Hast du mehrere Ziele (bis zu ${MAXGOALS}), verteilt es sich gleichmäßig darauf. ${solo?'Was übrig bleibt, spendest du an mosaique.':'Was am Ende einer Woche übrig bleibt, zahlen die anderen an mosaique, gleichmäßig geteilt. Und du für sie. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.'} Gespielt wird auf Vertrauen.</p>
   ${EXTRAS.joker?'<p class="hint"><b>Joker:</b> Pro Ziel einmal eine Woche aussetzen, ohne Spende.</p>':''}
+  ${ch.by===S.me&&!ch.demo?`<form id="fch" style="margin:6px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)"><b>Challenge ändern</b><label for="c_name">Name</label><input id="c_name" maxlength="50" required value="${esc(ch.name)}"><label for="c_start">Start</label><input id="c_start" type="date" required value="${esc(ch.start)}" ${started?'disabled':''}>${started?'<p class="hint">Das Startdatum lässt sich nach dem Start nicht mehr ändern, sonst verschieben sich Wochen und Beträge.</p>':''}<button type="submit" style="margin-top:12px">Änderungen speichern</button></form>`:''}
   <label for="s_nick">Dein Anzeigename</label><form id="fnick" class="row"><input id="s_nick" maxlength="30" value="${esc(S.players[safe(S.me||'')]?.nick||'')}" placeholder="${esc(S.names[S.me]||'Name')}" style="flex:1 1 10em"><button type="submit">Speichern</button></form>
   </details>
   ${!solo?`<div style="margin-top:20px;text-align:center"><button class="ghost sm" id="b_share">+ Freunde einladen (Link kopieren)</button><p class="hint" style="margin-top:2px">Wer den Link öffnet, kann mitmachen.${!others.length?' Ohne Mitspieler zahlt niemand für dich.':''}</p>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div>`:''}
@@ -574,14 +588,17 @@ function bindCh(ch,mine,cur,pi){
     if(!(t>0))return;
     let g;
     if(old&&started){
-      if(t<=old.target)return;
-      g={...old,target:t,raisedAt:Date.now()};
+      const ck=$('g_clock')?$('g_clock').value:old.clock;
+      if(isDays(old)&&t>7)return msg('Höchstens 7 '+old.unit+' pro Woche.');
+      if(t<old.target||(t===old.target&&ck===old.clock))return;
+      g={...old,target:t};if(ck)g.clock=ck;if(t>old.target)g.raisedAt=Date.now();
       const cid=old.id+'~'+pi;
       if(!S.checks[cid]&&cur<ch.count){const c={id:cid,goal:old.id,ch:ch.id,uid:S.me,period:pi,progress:0,target:old.target,note:'',at:Date.now()};if(await w(()=>D('checkins/'+cid).set(c)))S.checks[cid]=c}
     } else {
       if(!old&&myGoals(ch.id).length>=MAXGOALS)return;
       const id=old?old.id:ch.id+'~'+safe(S.me)+(myGoals(ch.id).length?'~'+rnd():'');
       g={id,ch:ch.id,uid:S.me,area:$('g_area').value,what:$('g_what').value.trim(),unit:$('g_unit').value.trim(),target:t,from:old?old.from:Math.max(0,cur),at:old?old.at:Date.now()};
+      if($('g_clock'))g.clock=$('g_clock').value;if(isDays(g)&&t>7)return msg('Höchstens 7 '+g.unit+' pro Woche.');
     }
     if(!g.what)return;
     document.activeElement.blur();
@@ -597,7 +614,8 @@ function bindCh(ch,mine,cur,pi){
       const have=myGoals(ch.id).length,list=[];
       for(const i of pick){const p=PRESETS[i],v=pickVals[i]||{},t=Math.floor(+v.target);
         const what=p.custom?(v.what||'').trim():p.what;if(!(t>0)||!what)return msg('Bitte für jedes Ziel eine Menge eintragen.');
-        list.push({area:p.custom?'Sonstiges':p.area,what,unit:p.custom?(v.unit||'').trim()||'Mal':p.unit,target:t})}
+        if(isDays(p)&&t>7)return msg(p.what+': höchstens 7 '+p.unit+' pro Woche.');
+        const x={area:p.custom?'Sonstiges':p.area,what,unit:p.custom?(v.unit||'').trim()||'Mal':p.unit,target:t};if(p.clock)x.clock=v.clock||p.clock;list.push(x)}
       if(!list.length||have+list.length>MAXGOALS)return;
       document.activeElement.blur();
       let n=0;
@@ -639,6 +657,9 @@ function bindCh(ch,mine,cur,pi){
   const pid=ch.id+'~'+safe(S.me);
   on('b_paid',async()=>{const p={ch:ch.id,uid:S.me,amount:owes(ch,S.me),at:Date.now()};if(await w(()=>D('paid/'+pid).set(p))){S.paid[pid]=p;render()}});
   on('b_unpaid',async()=>{if(await w(()=>D('paid/'+pid).delete())){delete S.paid[pid];render()}});
+  const fc=$('fch');if(fc)fc.onsubmit=async e=>{e.preventDefault();const n=$('c_name').value.trim(),d=$('c_start').disabled?ch.start:$('c_start').value;if(!n||!d)return;
+    if(!$('c_start').disabled&&d<today())return msg('Der Start kann nicht in der Vergangenheit liegen.');
+    document.activeElement.blur();const nc={...ch,name:n,start:d};if(await w(()=>D('challenges/'+ch.id).set(nc))){S.ch[ch.id]=nc;msg('Gespeichert.');render()}};
   const fn=$('fnick');if(fn)fn.onsubmit=async e=>{e.preventDefault();const n=$('s_nick').value.trim();$('s_nick').blur();const k=safe(S.me);const p={uid:S.me,nick:n};if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}};
   on('b_del',()=>{delCh=true;render();const b=$('b_delok');if(b)b.scrollIntoView({block:'center'})});
   on('b_delno',()=>{delCh=false;render()});
@@ -708,7 +729,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798234100';
+const BUILD='1798234212';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
