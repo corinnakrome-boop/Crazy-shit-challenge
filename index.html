@@ -163,7 +163,7 @@ const PARTIAL=true;         // Spendenkonto sinkt anteilig mit jedem Fortschritt
 const EXTRAS={joker:true,bravo:true,poke:true};
 const PRESETS=[ // Auswahl beim Mitmachen
   {what:'Liegestütze',unit:'Stück',area:'Sport',ph:50},{what:'Laufen',unit:'km',area:'Sport',ph:15},
-  {what:'Yoga',unit:'Minuten',area:'Sport',ph:90},{what:'Lesen',unit:'Seiten',area:'Lesen',ph:100},
+  {what:'Yoga',unit:'Minuten',area:'Sport',ph:90},{what:'Dehnen',unit:'Minuten',area:'Sport',ph:60},{what:'Lesen',unit:'Seiten',area:'Lesen',ph:100},
   {what:'Meditieren',unit:'Minuten',area:'Meditation',ph:60},{what:'Musik oder Kreatives',unit:'Minuten',area:'Kreativ',ph:120},
   {what:'Früh ins Bett',unit:'Abende',area:'Schlaf',ph:4,clock:'23:00'},{what:'Früh aufstehen',unit:'Tage',area:'Schlaf',ph:5,clock:'07:00'},
   {what:'Ohne Alkohol',unit:'Tage',area:'Ernährung',ph:5},{what:'Ohne Süßes',unit:'Tage',area:'Ernährung',ph:5},
@@ -183,7 +183,10 @@ const AVC=['#bfe3ff','#ffd6cf','#d9f2dc','#e9ddff','#ffe8b8','#cdeff0','#f9d5ec'
 const POKES=['Komm, du schaffst das!','Ich glaub an dich!','Los, ich will nicht für dich zahlen 😅','Heute ist ein guter Tag dafür!'];
 
 const S={ch:{},goals:{},checks:{},votes:{},players:{},paid:{},loaded:0,plLoaded:false,me:null,names:{},mode:null};
-let pick=new Set(),pickVals={};
+let pick=new Set(),pickVals={},pickGoal={};
+function initPick(ch){pick.clear();pickVals={};pickGoal={};const ci=PRESETS.findIndex(p=>p.custom);
+  for(const g of myGoals(ch.id)){let i=PRESETS.findIndex(p=>!p.custom&&p.what===g.what&&p.unit===g.unit);if(i<0){if(pickGoal[ci])continue;i=ci}
+    pick.add(i);pickGoal[i]=g.id;pickVals[i]={target:g.target,clock:g.clock,what:g.what,unit:g.unit}}}
 let db=null,user=null,pendingRender=false,editing=null,showPrev=false,newSolo=false,delGoal=null,delCh=false;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -317,7 +320,7 @@ function render(){
   resolveNames();
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render()},50));
-addEventListener('hashchange',e=>{editing=null;delGoal=null;delCh=false;pick.clear();pickVals={};showPrev=false;render();const m=$('meine');if(m&&!location.hash.slice(1)&&/#c-/.test(e.oldURL||''))m.scrollIntoView();else scrollTo(0,0)});
+addEventListener('hashchange',e=>{editing=null;pickGoal={};delGoal=null;delCh=false;pick.clear();pickVals={};showPrev=false;render();const m=$('meine');if(m&&!location.hash.slice(1)&&/#c-/.test(e.oldURL||''))m.scrollIntoView();else scrollTo(0,0)});
 
 function renderName(){
   $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig.</p>
@@ -426,15 +429,15 @@ function renderNew(){
   };
 }
 
-function pickerForm(slots,first){
+function pickerForm(slots,first,edit){
   const sel=[...pick];
   return `<form id="fpick">
-  <p class="hint">${first?'Wähl aus, was du dir vornimmst, gern mehreres (bis zu '+MAXGOALS+'). Nimm, was du auch in einer vollen Woche schaffst.':'Du kannst noch '+slots+' '+(slots===1?'Ziel':'Ziele')+' dazunehmen. Dein Spendenkonto bleibt bei 8 € und verteilt sich auf alle Ziele.'}</p>
+  <p class="hint">${edit?'Tipp an, was du dir vornimmst, bis zu '+MAXGOALS+' Ziele. Abwählen entfernt ein Ziel beim Speichern. Dein Spendenkonto bleibt bei 8 € und verteilt sich auf alle Ziele.':first?'Wähl aus, was du dir vornimmst, gern mehreres (bis zu '+MAXGOALS+'). Nimm, was du auch in einer vollen Woche schaffst.':'Du kannst noch '+slots+' '+(slots===1?'Ziel':'Ziele')+' dazunehmen. Dein Spendenkonto bleibt bei 8 € und verteilt sich auf alle Ziele.'}</p>
   <div class="chips">${PRESETS.map((p,i)=>`<button type="button" data-pick="${i}" class="${pick.has(i)?'on':''}" aria-pressed="${pick.has(i)}" ${!pick.has(i)&&pick.size>=slots?'disabled':''}>${esc(p.what)}</button>`).join('')}</div>
   ${sel.length?`<div style="margin-top:16px">${sel.map(i=>{const p=PRESETS[i],v=pickVals[i]||{};return p.custom?
-    `<div class="pickrow" style="grid-template-columns:minmax(0,1fr) 90px 100px"><div><label for="pw${i}" style="margin-top:0">Was?</label><input id="pw${i}" data-pv="${i}" data-k="what" maxlength="40" required value="${esc(v.what||'')}" placeholder="z. B. Gitarre üben"></div><div><label for="pt${i}" style="margin-top:0">Pro Woche</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="3"></div><div><label for="pu${i}" style="margin-top:0">Einheit</label><input id="pu${i}" data-pv="${i}" data-k="unit" maxlength="20" value="${esc(v.unit||'')}" placeholder="Mal"></div></div>`
+    `<div class="pickrow" style="grid-template-columns:minmax(0,1fr) 90px 100px"><p class="hint" style="grid-column:1/-1;margin:0">Eigenes Ziel, zum Beispiel: Was „Gitarre üben“, pro Woche „3“, Einheit „Mal“.</p><div><label for="pw${i}" style="margin-top:0">Was?</label><input id="pw${i}" data-pv="${i}" data-k="what" maxlength="40" required value="${esc(v.what||'')}" placeholder="z. B. Gitarre üben"></div><div><label for="pt${i}" style="margin-top:0">Pro Woche</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="3"></div><div><label for="pu${i}" style="margin-top:0">Einheit</label><input id="pu${i}" data-pv="${i}" data-k="unit" maxlength="20" value="${esc(v.unit||'')}" placeholder="Mal"></div></div>`
     :`<div class="pickrow" ${p.clock?'style="grid-template-columns:minmax(0,1fr) 100px 90px"':''}><div><b>${esc(p.what)}</b><div class="meta">${isDays(p)?esc(p.unit)+' pro Woche, höchstens 7':esc(p.unit)+' pro Woche'}</div></div>${p.clock?`<div><label for="pc${i}" class="meta" style="margin:0 0 4px;font-weight:500">${p.what==='Früh ins Bett'?'Vor':'Bis'} Uhrzeit</label><input id="pc${i}" data-pv="${i}" data-k="clock" type="time" required value="${esc(v.clock||p.clock)}"></div>`:''}<div><label for="pt${i}" class="meta" style="margin:0 0 4px;font-weight:500">${isDays(p)?esc(p.unit):'Wie viel?'}</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" ${isDays(p)?'max="7"':''} required value="${esc(v.target||'')}" placeholder="z. B. ${p.ph}"></div></div>`}).join('')}</div>`:''}
-  <div class="row" style="margin-top:18px"><button class="pri" type="submit" style="flex:1" ${sel.length?'':'disabled'}>${first?'Ich bin dabei':'Hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div></form>`;
+  <div class="row" style="margin-top:18px"><button class="pri" type="submit" style="flex:1" ${sel.length?'':'disabled'}>${first?'Ich bin dabei':edit?'Ziele speichern':'Hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div></form>`;
 }
 function goalForm(ch,g,started,first){
   const raise=!!(g&&started),ck=hasClock(g),mx=isDays(g)?'max="7"':'';
@@ -505,15 +508,16 @@ function renderCh(ch){
     me=solo&&players.length?'<div class="card">Das ist eine Solo-Challenge.</div>':ended?'<div class="card">Diese Challenge ist vorbei.</div>':
       `${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}</div>`;
   } else {
-    const ed=editing&&editing!=='new'?S.goals[editing]:null;
+    const ed=editing&&editing!=='new'&&editing!=='pick'?S.goals[editing]:null;
     const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Ziel erhöhen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
       :live?goalCard(ch,g,cur,pi,mine.length>1)
       :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${esc(goalLabel(g))} pro Woche</h3>${!started?`<p class="hint">Eintragen geht ab dem ${fmt(ch.start)}.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
     me=parts.join('<div style="height:12px"></div>');
+    if(editing==='pick')me=`<div class="card"><h3>Ziele auswählen</h3>${pickerForm(MAXGOALS,false,true)}</div>`;
     if(editing==='new')me+=`<div style="height:12px"></div><div class="card"><h3>Weitere Ziele</h3>${pickerForm(MAXGOALS-mine.length,false)}</div>`;
     const bar=[];
     if(live&&pi>0)bar.push(`<button class="ghost sm" id="b_prev">${showPrev?'Zur aktuellen Woche':'Letzte Woche nachtragen'}</button>`);
-    if(canAdd&&editing!=='new')bar.push(`<button class="ghost sm" id="b_addgoal">+ Weiteres Ziel (${mine.length} von ${MAXGOALS})</button>`);
+    if(canAdd&&editing!=='new'&&editing!=='pick')bar.push(`<button class="ghost sm" id="b_addgoal">+ Weiteres Ziel (${mine.length} von ${MAXGOALS})</button>`);
     if(bar.length)me+=`<div class="row" style="margin-top:8px">${bar.join('')}</div>`;
   }
 
@@ -604,7 +608,7 @@ function bindCh(ch,mine,cur,pi){
     document.activeElement.blur();
     if(await w(()=>D('goals/'+g.id).set(g))){S.goals[g.id]=g;editing=null;render()}
   };
-  on('g_cancel',()=>{editing=null;pick.clear();pickVals={};render()});
+  on('g_cancel',()=>{editing=null;pick.clear();pickVals={};pickGoal={};render()});
   const fp=$('fpick');
   if(fp){
     fp.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pick;pick.has(i)?pick.delete(i):pick.add(i);render()});
@@ -616,6 +620,17 @@ function bindCh(ch,mine,cur,pi){
         const what=p.custom?(v.what||'').trim():p.what;if(!(t>0)||!what)return msg('Bitte für jedes Ziel eine Menge eintragen.');
         if(isDays(p)&&t>7)return msg(p.what+': höchstens 7 '+p.unit+' pro Woche.');
         const x={area:p.custom?'Sonstiges':p.area,what,unit:p.custom?(v.unit||'').trim()||'Mal':p.unit,target:t};if(p.clock)x.clock=v.clock||p.clock;list.push(x)}
+      if(editing==='pick'){
+        if(!list.length)return msg('Wähl mindestens ein Ziel aus. Zum Aussteigen gibt es unten „Challenge verlassen“.');
+        if(list.length>MAXGOALS)return;
+        document.activeElement.blur();
+        const idx=[...pick],keep=new Set();
+        for(let k=0;k<idx.length;k++){const i=idx[k],x=list[k],gid=pickGoal[i];
+          if(gid&&S.goals[gid]){const g={...S.goals[gid],...x};keep.add(gid);if(await w(()=>D('goals/'+gid).set(g)))S.goals[gid]=g}
+          else{const id=ch.id+'~'+safe(S.me)+'~'+rnd();const g={id,ch:ch.id,uid:S.me,...x,from:0,at:Date.now()+k};keep.add(id);if(await w(()=>D('goals/'+id).set(g)))S.goals[id]=g}}
+        for(const g of myGoals(ch.id))if(!keep.has(g.id)){for(const[cid,c]of Object.entries(S.checks))if(c&&c.goal===g.id&&await w(()=>D('checkins/'+cid).delete()))delete S.checks[cid];if(await w(()=>D('goals/'+g.id).delete()))delete S.goals[g.id]}
+        pick.clear();pickVals={};pickGoal={};editing=null;render();return;
+      }
       if(!list.length||have+list.length>MAXGOALS)return;
       document.activeElement.blur();
       let n=0;
@@ -625,9 +640,9 @@ function bindCh(ch,mine,cur,pi){
     };
   }
   on('g_del',async()=>{const id=$('fgoal').dataset.gid;if(id&&await w(()=>D('goals/'+id).delete())){delete S.goals[id];editing=null;render()}});
-  on('b_addgoal',()=>{editing='new';render()});
+  on('b_addgoal',()=>{if(cur<0){initPick(ch);editing='pick'}else editing='new';render()});
   on('b_prev',()=>{showPrev=!showPrev;render()});
-  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editing=b.dataset.edit;render()});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{if(cur<0){initPick(ch);editing='pick'}else editing=b.dataset.edit;render()});
   const idx=showPrev&&pi>0?pi-1:pi;
   const patch=(gid,f)=>{const g=S.goals[gid];if(g&&g.uid===S.me)addProgress(ch,g,idx,f)};
   app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>patch(b.dataset.gid,plus(+b.dataset.add)));
@@ -729,7 +744,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798234212';
+const BUILD='1798234553';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
