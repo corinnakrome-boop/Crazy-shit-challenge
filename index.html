@@ -92,6 +92,21 @@ label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
 .rank .pc{text-align:end;display:grid}
 .rank .pc b{font:700 18px Outfit}
 .rank .pc small{color:var(--mute);font-size:12px;white-space:nowrap}
+.table>.tp{padding:14px 0;border-top:1px solid var(--line)}
+.table>.tp:first-child{border-top:0;padding-top:2px}
+.table .th{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.table .th .pl{font:700 17px Outfit;color:var(--mute);min-width:22px}
+.table .th .nm{display:grid;min-width:0}
+.table .th .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.table .th .nm .meta{font-size:12px}
+.table .tot{font:800 20px Outfit}
+.table .tp.me .pl,.table .tp.me .nm b{color:var(--pri)}
+.table .tg{margin:10px 0 0 32px}
+.table .gl{font-size:14px;min-width:0}.table .gl b{font-weight:600}
+.table .gp{font:700 15px Outfit;flex:none;min-width:44px;text-align:end}
+.table .gr{display:flex;align-items:center;gap:8px}.table .gr .gl{flex:1}
+button.xs{min-height:32px;padding:4px 10px;font-size:13px;border-radius:10px;flex:none}
+.table .tg .bar{margin-top:5px;height:6px}
 .people .pct{font:700 18px Outfit;text-align:end}
 .people .bar{margin-top:6px}
 .big{font:800 clamp(44px,12vw,60px)/1 Outfit;letter-spacing:-.02em}
@@ -379,15 +394,14 @@ function renderNew(){
   <p class="meta">4 Wochen · 8 € Spendenkonto für alle · das Geld geht an mosaique</p>
   <form id="fnew" class="card" style="margin-top:20px">
   <label for="n_name" style="margin-top:0">Name</label><input id="n_name" required maxlength="50" placeholder="z. B. Neujahrs-Challenge">
-  <label>Wer spielt mit?</label><div class="seg"><button type="button" data-solo="0" class="${newSolo?'':'on'}">Mit Freunden</button><button type="button" data-solo="1" class="${newSolo?'on':''}">Nur ich</button></div>
-  <p class="hint" style="margin-top:10px">${newSolo?'Was auf deinem Spendenkonto übrig bleibt, spendest du selbst.':'Was auf deinem Spendenkonto übrig bleibt, zahlen deine Freunde. Und du für sie. Nach dem Anlegen bekommst du einen Link zum Einladen.'}</p>
+  <p class="hint" style="margin-top:10px">Du spielst mit Freunden. Was auf deinem Spendenkonto übrig bleibt, zahlen deine Freunde. Und du für sie. Nach dem Anlegen bekommst du einen Link zum Einladen.</p>
   <label for="n_start">Start</label><input id="n_start" type="date" value="${today()}" required>
   <button class="pri wide" type="submit" style="margin-top:22px">Challenge anlegen</button>
   </form>`;
   $('app').querySelectorAll('[data-solo]').forEach(b=>b.onclick=()=>{newSolo=b.dataset.solo==='1';const n=$('n_name').value,d=$('n_start').value;renderNew();$('n_name').value=n;$('n_start').value=d});
   $('fnew').onsubmit=async e=>{
     e.preventDefault();
-    const id=rnd();
+    const id=rnd();newSolo=false;
     const ch={id,name:$('n_name').value.trim(),start:$('n_start').value,days:7,count:WEEKS,mode:newSolo?'solo':'friends',model:newSolo?'self':'others',amt:AMT,cap:0,cause:'mosaique',by:S.me,at:Date.now()};
     if(!ch.name||!ch.start)return;
     document.activeElement.blur();
@@ -496,22 +510,28 @@ function renderCh(ch){
     ${pa?`<p class="meta" style="margin-top:12px">Du hast ${eur(pa)} gespendet. <button class="ghost sm" id="b_unpaid">zurücknehmen</button></p>`:''}</div>`;
   }
 
-  // Die anderen, je Person mit allen Zielen
+  // Alle Mitspieler (auch du) als Rangliste mit ihren Zielen
   let people='';
   if(!solo){
-    const rows=others.map(u=>{
-      const gs=goalsOfU(ch.id,u),sh=shareOf(ch,u);
+    const ranks=started?rankOf(ch):players.map(u=>({u,avg:null,place:null}));
+    if(!ranks.some(r=>r.u===S.me)&&mine.length)ranks.push({u:S.me,avg:null,place:null});
+    const rows=ranks.map(r=>{const u=r.u,isMe=u===S.me;
+      const gs=goalsOfU(ch.id,u),sh=isMe?null:shareOf(ch,u);
       const lines=gs.map(g=>{const e=evalP(ch,g,pi,cur),pct=Math.round(e.frac*100),bid=g.id+'~'+pi;
         const vb=!!myVote('bravo',bid),nb=votesOn('bravo',bid).length;
-        return `<div style="margin-top:8px"><div class="row sb"><span class="meta">${live?`${e.prog} von ${e.target}`:g.target} ${esc(g.unit)} ${esc(g.what)}${live?'':' pro Woche'}${e.r==='joker'&&live?' · Joker':''}${e.r==='ahead'&&live?' · vorgearbeitet':''}</span>${live?`<b class="${e.ok?'pos':''}" style="font-family:Outfit">${pct} %</b>`:''}</div>
+        const act=!isMe&&mine.length&&live?(e.ok?(EXTRAS.bravo?`<button class="xs ${vb?'on':''}" data-vote="bravo" data-t="${esc(bid)}" aria-pressed="${vb}">Bravo${nb?' '+nb:''}</button>`:''):(EXTRAS.poke?`<button class="xs" data-poke="${esc(bid)}" data-who="${esc(u)}" data-rest="${esc(r2(e.target-e.prog)+' '+(g.unit||'')+' '+(g.what||''))}">Anstupsen</button>`:'')):'';
+        return `<div class="tg"><div class="gr"><span class="gl"><b>${g.target} ${esc(g.unit==='Stück'?'':g.unit)} ${esc(g.what)}</b>${live?` <span class="meta">· ${e.prog} geschafft${e.r==='joker'?' · Joker':''}${e.r==='ahead'?' · vorgearbeitet':''}</span>`:' <span class="meta">pro Woche</span>'}</span>${act}${live?`<b class="gp ${e.ok?'pos':''}">${pct} %</b>`:''}</div>
           ${live?`<div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>`:''}
           ${e.c&&e.c.note&&live?`<p class="note">„${esc(e.c.note)}“</p>`:''}
-          ${mine.length&&live?`<div class="row" style="margin-top:6px">${e.ok?(EXTRAS.bravo?`<button class="sm ${vb?'on':''}" data-vote="bravo" data-t="${esc(bid)}" aria-pressed="${vb}">Bravo${nb?' · '+nb:''}</button>`:''):(EXTRAS.poke?`<button class="sm" data-poke="${esc(bid)}" data-who="${esc(u)}" data-rest="${esc(r2(e.target-e.prog)+' '+(g.unit||'')+' '+(g.what||''))}">Anstupsen</button>`:'')}</div><div id="pk-${esc(bid)}"></div>`:''}</div>`}).join('');
-      return `<div style="grid-template-columns:42px minmax(0,1fr)">${av(u,'lg')}<div><div class="row sb"><b data-uid="${esc(u)}">${esc(name(u))}</b>${sh&&mine.length&&live?(r2(sh.week)<0.01?'<span class="meta pos">kostet dich nichts</span>':`<span class="meta">kostet dich diese Woche ${eur(sh.week)}</span>`):''}</div>${lines}</div></div>`;
+          ${act?`<div id="pk-${esc(bid)}"></div>`:''}</div>`}).join('');
+      const cost=sh&&mine.length&&live?(r2(sh.week)<0.01?'<span class="meta pos">kostet dich nichts</span>':`<span class="meta">kostet dich diese Woche ${eur(sh.week)}</span>`):'';
+      return `<div class="tp ${isMe?'me':''}"><div class="th">${r.place?`<span class="pl">${r.place}.</span>`:''}${av(u)}<span class="nm"><b${isMe?'':` data-uid="${esc(u)}"`}>${isMe?'Du':esc(name(u))}</b>${cost}</span>${r.avg!=null?`<b class="tot">${r.avg} %</b>`:''}</div>${lines}</div>`;
     }).join('');
-    people=`<h2>Deine Mitspieler</h2><div class="card">${rows?`<div class="people">${rows}</div>`:'<p class="meta">Noch niemand dabei.</p>'}
-    <div style="margin-top:${rows?18:10}px;padding-top:${rows?16:0}px;${rows?'border-top:1px solid var(--line)':''}"><button class="ghost sm" id="b_share">+ Freunde einladen (Link kopieren)</button><p class="hint" style="margin-top:2px">Wer den Link öffnet, kann mitmachen.${!others.length?' Ohne Mitspieler zahlt niemand für dich.':''}</p>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div></div>`;
+    people=`<h2>${started?'Rangliste':'Mitspieler'} und Ziele</h2><div class="card">${rows?`<div class="table">${rows}</div>`:'<p class="meta">Noch niemand dabei.</p>'}
+    ${started&&players.length>1?'<p class="hint" style="margin-top:10px">Platz nach dem Durchschnitt aller Wochen seit dem Einstieg, pro Woche höchstens 100 %. Die Prozent bei den Zielen gelten für diese Woche.</p>':''}
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><button class="ghost sm" id="b_share">+ Freunde einladen (Link kopieren)</button><p class="hint" style="margin-top:2px">Wer den Link öffnet, kann mitmachen.${!others.length?' Ohne Mitspieler zahlt niemand für dich.':''}</p>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div></div>`;
   }
+
 
   const shown=Math.max(0,Math.min(cur,ch.count-1));
   const cols=goalsOf(ch.id);
@@ -524,7 +544,7 @@ function renderCh(ch){
   $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>
   <h1 style="font-size:clamp(30px,8vw,40px)">${esc(ch.name)}</h1><p class="meta" style="margin-bottom:22px">${esc(head)} · ${solo?'allein':players.length?plural(players.length,'Person','Leute'):'noch niemand dabei'}</p>
   ${mine.length?`<details class="card howbox" style="margin-bottom:12px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}</details>`:''}
-  ${me}${rankCard(ch)}${people}${acct}
+  ${me}${people}${acct}
   <div style="height:28px"></div>${hist}
   <details class="card"><summary>Regeln und Einstellungen</summary>
   ${stepsHTML().replace('margin:28px','margin:12px')}
@@ -682,7 +702,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798233410';
+const BUILD='1798233589';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
