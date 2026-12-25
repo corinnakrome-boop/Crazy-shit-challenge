@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSC – Crazy Shit Challenge</title>
+<meta name="claude:search" content="Ein Spiel für Vorsätze in Sport, Meditation, Lesen und mehr: Man startet mit Freunden eine vierwöchige Challenge, jede Person setzt sich ein eigenes Wochenziel und senkt ein Spendenkonto von 8 € mit jedem Fortschritt. Was jemand nicht schafft, zahlen die anderen als Spende. Cleanes pastellblaues Design mit Karten pro Challenge, Fortschrittsbalken, Anstupsen und Bravo, ähnlich einem Habit-Tracker oder einer Wette unter Freunden.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6fe4'/%3E%3Cpath d='M17 33l10 10 20-22' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='49' cy='47' r='7' fill='%23ff7a6b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e6f1fc,#0c1828);--ink:light-dark(#0f2240,#e7f0fb);--card:light-dark(#fff,#142439);--soft:light-dark(#f0f6fd,#1b2f4b);
+--line:light-dark(#dbe7f4,#243c5b);--pri:light-dark(#2f6fe4,#80b1ff);--pri-ink:light-dark(#fff,#0c1828);
+--good:light-dark(#178a5c,#62d8a3);--bad:light-dark(#cf4a3a,#ff9384);--mute:light-dark(#62768f,#9db2cc);--shadow:0 1px 2px rgba(15,34,64,.04),0 8px 24px rgba(15,34,64,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--shadow:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:0 auto;padding:12px 20px 72px}
+h1,h2,h3,.num,.brand{font-family:Outfit,Inter,system-ui,sans-serif}
+h1,h2,h3{margin:0;line-height:1.1}
+h1{font-size:clamp(34px,9vw,52px);font-weight:800;letter-spacing:-.025em}
+h2{font-size:20px;font-weight:700;margin:40px 0 14px}
+h3{font-size:19px;font-weight:700}
+p{margin:.4em 0}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0 28px}
+.top a{text-decoration:none;display:flex;align-items:center;gap:10px}
+.brand{font-weight:800;font-size:20px;line-height:1;letter-spacing:.02em}
+.brand small{display:block;font:500 12px Inter;letter-spacing:0;color:var(--mute);margin-top:3px}
+.demo{background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 16px;font-size:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.demo button{background:var(--bg);color:var(--ink)}
+.logo{width:36px;height:36px;flex:none}
+.link{font-weight:600;color:var(--pri);text-decoration:none;font-size:15px;padding:10px 0}
+.meta{color:var(--mute);font-size:14px}
+.lead{font-size:clamp(20px,5vw,24px);font-family:Outfit;font-weight:600;line-height:1.3;margin:18px 0 0}
+.lead b{color:var(--pri)}
+.card{background:var(--card);border-radius:24px;padding:22px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:12px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:14px;border:0;background:var(--soft);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.pri,.btn.pri{background:var(--pri);color:var(--pri-ink)}
+button.ghost{background:transparent;color:var(--pri);padding-inline:6px}
+button.on{background:var(--pri);color:var(--pri-ink)}
+button.wide,.btn.wide{width:100%;min-height:54px;font-size:16px;border-radius:16px}
+button.plus{font:700 17px Outfit;color:var(--pri);min-width:56px}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:11px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.gcard:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+input,select{font:16px Inter,sans-serif;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:100%}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sb{justify-content:space-between}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:16px}
+.seg button{background:transparent}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.steps{margin:28px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:16px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:36px minmax(0,1fr);gap:14px;align-items:start;color:var(--mute)}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:12px;background:var(--soft);color:var(--pri);display:grid;place-items:center;font:700 16px Outfit}
+.steps b{color:var(--ink);display:block}
+.acct{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.acct .num{font-size:clamp(44px,12vw,64px);font-weight:800;line-height:.95;letter-spacing:-.02em}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--pri);border-radius:99px}
+.bar.ok span{background:var(--good)}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pill.pri{color:var(--pri)}
+.pill.good{color:var(--good)}
+.pos{color:var(--good)}button.danger{color:var(--bad)}button.dfill{background:var(--bad);color:#fff}.confirm{border:1.5px solid var(--bad)}.neg{color:var(--bad)}
+.gcard{display:block;cursor:pointer}
+.gcard .goal{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 0 8px}
+.gcard .goal b{font:700 22px Outfit}
+.gcard .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+.gcard .foot .avs{flex:1 1 auto;min-width:0}
+.gcard .foot .money{flex:none}
+.money{text-align:end}
+.money b{display:block;font:800 22px Outfit;line-height:1}
+.money span{font-size:12px;color:var(--mute)}
+.avs{display:flex;align-items:center}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px Outfit;color:#0f2240;flex:none;border:2px solid var(--card)}
+.avs .av+.av{margin-inline-start:-8px}
+.av.lg{width:42px;height:42px;font-size:16px;border:0}
+.people>div{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.people>div:first-child{border-top:0;padding-top:0}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.rank li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center}
+.rank .pl{font:700 18px Outfit;color:var(--mute)}
+.rank li.me .pl,.rank li.me .nm b{color:var(--pri)}
+.rank .nm{display:grid;gap:6px;min-width:0}
+.rank .pc{text-align:end;display:grid}
+.rank .pc b{font:700 18px Outfit}
+.rank .pc small{color:var(--mute);font-size:12px;white-space:nowrap}
+.people .pct{font:700 18px Outfit;text-align:end}
+.people .bar{margin-top:6px}
+.big{font:800 clamp(44px,12vw,60px)/1 Outfit;letter-spacing:-.02em}
+.big small{font:600 18px Inter;color:var(--mute);letter-spacing:0}
+.msgs .m{background:var(--soft);border-radius:14px;padding:10px 14px;font-size:14px;margin-top:8px}
+.note{font-size:14px;color:var(--mute);font-style:italic;overflow-wrap:anywhere}
+.warn{background:var(--bad);color:#fff;padding:12px 16px;border-radius:14px;font-weight:600;margin:0 0 16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%}
+th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mute)}
+th:first-child,td:first-child{text-align:start}
+details{margin-top:12px}
+details>summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center;list-style:none;justify-content:space-between}
+details>summary::after{content:'+';font:600 22px Outfit;color:var(--mute)}
+details[open]>summary::after{content:'–'}
+.hint{font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{background:var(--soft);border:1.5px solid transparent}
+.chips button.on{background:var(--card);border-color:var(--pri);color:var(--pri)}
+.pickrow{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:end;padding:14px 0;border-top:1px solid var(--line)}
+.pickrow:first-child{border-top:0}
+.pokes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+@media(max-width:560px){main{padding-inline:16px}.grid2{grid-template-columns:1fr}.card{padding:18px;border-radius:22px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--card)}}
+@media(prefers-reduced-motion:no-preference){.bar span{transition:width .35s}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><a href="#" aria-label="Zur Startseite">
+<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2f6fe4"/><path d="M17 33l10 10 20-22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="49" cy="47" r="7" fill="#ff7a6b"/></svg>
+<span class="brand">CSC<small>Crazy Shit Challenge</small></span></a><a class="link" href="#so-gehts" id="howlink">So geht's</a></div>
+<div id="msg"></div>
+<div id="app"><p class="meta">Lade …</p></div>
+</main>
+<script>
+{
+/* ===== Einstellungen ===== */
+// Firebase-Konfiguration (nicht geheim). Leer = läuft als Claude-Artifact mit dessen Datenbank.
+const CFG={apiKey:"AIzaSyBLYMHIlKJ5JXGf2flKjAeWc8ZWOOmspL4",authDomain:"crazy-shit-challenge.firebaseapp.com",projectId:"crazy-shit-challenge",storageBucket:"crazy-shit-challenge.firebasestorage.app",messagingSenderId:"297294163976",appId:"1:297294163976:web:9e5065c7c7d4d6c325e1bd"};
+const FB="https://www.gstatic.com/firebasejs/13.5.0/";
+const DONATE='https://secure.betterplace.org/de/donate/platform/projects/115180'; // mosaique auf betterplace.org
+const WEEKS=4,AMT=2;        // feste Regel: 4 Wochen, höchstens 2 € pro Woche (pro Person, egal wie viele Ziele)
+const MAXGOALS=3;           // so viele Ziele darf eine Person pro Challenge haben
+const PARTIAL=true;         // Spendenkonto sinkt anteilig mit jedem Fortschritt
+const EXTRAS={joker:true,bravo:true,poke:true};
+const PRESETS=[ // Auswahl beim Mitmachen
+  {what:'Liegestütze',unit:'Stück',area:'Sport',ph:50},{what:'Lesen',unit:'Seiten',area:'Lesen',ph:100},
+  {what:'Meditieren',unit:'Minuten',area:'Meditation',ph:60},{what:'Laufen',unit:'km',area:'Sport',ph:15},
+  {what:'Yoga',unit:'Minuten',area:'Sport',ph:90},{what:'Früh ins Bett',unit:'Abende',area:'Schlaf',ph:4},
+  {what:'Eigenes Ziel',custom:true}];
+const AREAS=['Sport','Meditation','Lesen','Ernährung','Schlaf','Kreativ','Sonstiges'];
+const AVC=['#bfe3ff','#ffd6cf','#d9f2dc','#e9ddff','#ffe8b8','#cdeff0','#f9d5ec','#dfe6ee'];
+const POKES=['Komm, du schaffst das!','Ich glaub an dich!','Los, ich will nicht für dich zahlen 😅','Heute ist ein guter Tag dafür!'];
+
+const S={ch:{},goals:{},checks:{},votes:{},players:{},paid:{},loaded:0,plLoaded:false,me:null,names:{},mode:null};
+let pick=new Set(),pickVals={};
+let db=null,user=null,pendingRender=false,editing=null,showPrev=false,newSolo=false,delGoal=null,delCh=false;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ds(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
+const dayDiff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fmt=s=>{const d=pd(s);return d.getDate()+'.'+(d.getMonth()+1)+'.'};
+const r2=n=>Math.round(n*100)/100;
+const fmtN=n=>(+n).toLocaleString('de-DE',{maximumFractionDigits:2});
+const eur=n=>{n=r2(Math.max(0,n));return n.toLocaleString('de-DE',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €'};
+const safe=s=>String(s).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80);
+const rnd=()=>Math.random().toString(36).slice(2,10);
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const initials=n=>String(n).trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase()||'?';
+const av=(uid,cls='')=>`<span class="av ${cls}" style="background:${AVC[hash(uid)%AVC.length]}" data-ini="${esc(uid)}">${esc(initials(name(uid)))}</span>`;
+
+function curPeriod(ch){return Math.floor(dayDiff(ch.start,today())/(ch.days||7))}
+function range(ch,i){const a=addD(ch.start,i*(ch.days||7));return[a,addD(a,(ch.days||7)-1)]}
+function goalsOf(cid){return Object.values(S.goals).filter(g=>g.ch===cid).sort((a,b)=>(a.at||0)-(b.at||0))}
+function goalsOfU(cid,uid){return goalsOf(cid).filter(g=>g.uid===uid)}
+function myGoals(cid){return goalsOfU(cid,S.me)}
+function playersOf(cid){return[...new Set(goalsOf(cid).map(g=>g.uid))]}
+function name(uid){const p=S.players[safe(uid)];return (p&&p.nick)||S.names[uid]||'Mitspieler*in'}
+function votesOn(kind,target){return Object.values(S.votes).filter(v=>v.kind===kind&&v.target===target)}
+function myVote(kind,target){return S.votes[kind+'~'+target+'~'+safe(S.me)]}
+const isSolo=ch=>ch.mode==='solo';
+const jokersAllowed=ch=>EXTRAS.joker?Math.max(1,Math.round(ch.count/4)):0; // pro Ziel
+const jokersUsed=g=>Object.values(S.checks).filter(c=>c.goal===g.id&&c.joker).length;
+function status(ch){const cur=curPeriod(ch);return{cur,started:cur>=0,ended:cur>=ch.count,pi:Math.max(0,Math.min(cur,ch.count-1))}}
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+
+/* ===== Wertung (pro Ziel) ===== */
+/* Was über das Wochenziel hinausgeht, wird auf die folgenden Wochen desselben Ziels angerechnet (nie rückwirkend). */
+function evalP(ch,g,i,cur){let carry=0;for(let j=g.from||0;j<i;j++)carry=ev1(ch,g,j,cur,carry).out;return ev1(ch,g,i,cur,carry)}
+function ev1(ch,g,i,cur,carry){
+  const c=S.checks[g.id+'~'+i];
+  const target=c&&c.target!=null?c.target:g.target;
+  const prog=c?c.progress||0:0;
+  const reached=prog>=target&&target>0;
+  const raw=(target>0?prog/target:0)+carry;
+  const frac=Math.min(1,raw);
+  let r='open',pts=0,saved=PARTIAL?frac:(raw>=1?1:0),out=Math.max(0,raw-1);
+  if(EXTRAS.joker&&c&&c.joker&&!reached){r='joker';saved=1;out=raw}
+  else if(reached){r='win';pts=1}
+  else if(raw>=1)r='ahead';
+  else if(i<cur){r='fail';pts=-1}
+  return{c,target,prog,reached,frac,r,pts,saved,carry,out,ok:reached||r==='ahead',extra:target>0?r2(Math.max(0,prog-target)):0};
+}
+function score(ch,g){
+  const cur=curPeriod(ch);let pts=0,saved=0,due=0;const hist=[];
+  const last=Math.min(cur,ch.count-1);
+  for(let i=0;i<ch.count;i++){
+    if(i<(g.from||0)){hist.push('-');continue}
+    if(i>last){hist.push('');continue}
+    const e=evalP(ch,g,i,cur);pts+=e.pts;hist.push(e.r);saved+=e.saved;
+    if(i<cur)due+=1-e.saved;
+  }
+  return{pts,hist,saved,due,weeks:ch.count-(g.from||0)};
+}
+const ptsOf=(ch,uid)=>goalsOfU(ch.id,uid).reduce((s,g)=>s+score(ch,g).pts,0);
+/* Spendenkonto: jede Person startet mit Wochen × 2 €, verteilt gleichmäßig auf ihre Ziele.
+   Allein zahlst du deinen Rest selbst. In der Gruppe zahlen die anderen deinen Rest, gleichmäßig geteilt. */
+function ownGoal(ch,g){ // pro Woche verteilt sich der Wochenbetrag auf die in dieser Woche aktiven Ziele der Person
+  const amt=+ch.amt||AMT,cur=curPeriod(ch),mine=goalsOfU(ch.id,g.uid),t={start:0,left:0,due:0,week:0};
+  for(let i=g.from||0;i<ch.count;i++){
+    const k=Math.max(1,mine.filter(x=>(x.from||0)<=i).length),a=amt/k;
+    const sv=evalP(ch,g,i,cur).saved;
+    t.start+=a;t.left+=(1-sv)*a;if(i<cur)t.due+=(1-sv)*a;if(i===cur)t.week+=(1-sv)*a;
+  }
+  return t;
+}
+function own(ch,uid){const t={start:0,left:0,due:0,week:0};for(const g of goalsOfU(ch.id,uid)){const o=ownGoal(ch,g);t.start+=o.start;t.left+=o.left;t.due+=o.due;t.week+=o.week}t.start=r2(t.start);t.left=r2(t.left);t.due=r2(t.due);t.week=r2(t.week);return t}
+function shareOf(ch,uid){const n=playersOf(ch.id).length-1;if(isSolo(ch)||n<1)return null;const o=own(ch,uid);return{left:o.left/n,due:o.due/n,week:o.week/n}}
+function owes(ch,uid){
+  if(!goalsOfU(ch.id,uid).length)return 0;
+  if(isSolo(ch))return own(ch,uid).due;
+  let d=0;for(const p of playersOf(ch.id))if(p!==uid){const s=shareOf(ch,p);if(s)d+=s.due}
+  return r2(d);
+}
+function paidOf(ch,uid){const p=S.paid[ch.id+'~'+safe(uid)];return p?+p.amount||0:0}
+const openOf=(ch,uid)=>r2(Math.max(0,owes(ch,uid)-paidOf(ch,uid)));
+
+/* ===== Beispiel-Challenge (nur im Browser, wird nie gespeichert) ===== */
+const KEYS={challenges:'ch',goals:'goals',checkins:'checks',votes:'votes',players:'players',paid:'paid'};
+const DEMO={ch:{},goals:{},checks:{},votes:{},players:{},paid:{}};
+function D(path){ // wie db.doc, aber Beispiel-Daten bleiben lokal
+  const[c,id]=path.split('/');
+  if(!id.includes('demo'))return db.doc(path);
+  return{set:async v=>{DEMO[KEYS[c]][id]=v;S[KEYS[c]][id]=v},delete:async()=>{delete DEMO[KEYS[c]][id];delete S[KEYS[c]][id]}};
+}
+function startDemo(){
+  const put=(k,id,v)=>{DEMO[k][id]=v;S[k][id]=v};
+  put('ch','demo',{id:'demo',demo:true,name:'Beispiel: Neujahrs-Challenge',start:addD(today(),-10),days:7,count:WEEKS,mode:'friends',model:'others',amt:AMT,cause:'mosaique',by:'demo-x',at:Date.now()});
+  const G=(id,uid,area,what,unit,target,at)=>put('goals',id,{id,ch:'demo',uid,area,what,unit,target,from:0,at});
+  const C=(gid,uid,i,pr,note)=>put('checks',gid+'~'+i,{id:gid+'~'+i,goal:gid,ch:'demo',uid,period:i,progress:pr,target:null,note:note||''});
+  G('demo~me',S.me,'Sport','Liegestütze','Stück',30,1);G('demo~me~2',S.me,'Lesen','Lesen','Seiten',80,2);
+  G('demo~bob','demo-bob','Lesen','Lesen','Seiten',100,3);G('demo~ann','demo-ann','Meditation','Meditieren','Minuten',60,4);G('demo~tom','demo-tom','Sport','Laufen','km',15,5);
+  [['demo-bob','Bob'],['demo-ann','Anna'],['demo-tom','Tom']].forEach(([u,n])=>put('players',u,{uid:u,nick:n}));
+  C('demo~me',S.me,0,30);C('demo~me',S.me,1,12);C('demo~me~2',S.me,0,60);C('demo~me~2',S.me,1,40);
+  C('demo~bob','demo-bob',0,100);C('demo~bob','demo-bob',1,100,'Krimi durch!');C('demo~ann','demo-ann',0,45);C('demo~ann','demo-ann',1,20);C('demo~tom','demo-tom',0,15);C('demo~tom','demo-tom',1,4);
+  put('votes','poke~demo~me~1~demo-ann',{kind:'poke',target:'demo~me~1',voter:'demo-ann',text:'Los, ich will nicht für dich zahlen 😅',at:1});
+  location.hash='c-demo';render();
+}
+function endDemo(){for(const k in DEMO){for(const id in DEMO[k])delete S[k][id];DEMO[k]={}}location.hash='';render()}
+
+/* ===== Speichern ===== */
+async function addProgress(ch,g,idx,f){
+  const cid=g.id+'~'+idx,c=S.checks[cid];
+  const body={...(c||{id:cid,goal:g.id,ch:ch.id,uid:S.me,period:idx,progress:0,target:g.target,note:''}),at:Date.now()};
+  f(body);S.checks[cid]=body;render();
+  await w(()=>D('checkins/'+cid).set(body));
+}
+const plus=n=>c=>{c.progress=Math.max(0,r2((c.progress||0)+n))};
+
+/* ===== Darstellung ===== */
+function render(){
+  const a=document.activeElement;
+  if(a&&a.closest&&a.closest('#app')&&/INPUT|SELECT/.test(a.tagName)){pendingRender=true;return}
+  pendingRender=false;
+  if(S.mode==='firebase'&&S.me&&S.plLoaded&&!S.players[safe(S.me)]?.nick){renderName();return}
+  const h=location.hash.slice(1);
+  const mine=Object.values(S.ch).filter(ch=>myGoals(ch.id).length);
+  $('howlink').style.visibility=(h==='so-gehts'||!h)?'hidden':'visible';
+  if(h.startsWith('c-')){if(S.ch[h.slice(2)])renderCh(S.ch[h.slice(2)]);else $('app').innerHTML=S.loaded>=2?'<div class="card">Diese Challenge gibt es nicht (mehr).</div>':'<p class="meta">Lade …</p>'}
+  else if(h==='neu')renderNew();
+  else if(h==='so-gehts'||!mine.length)renderIntro(mine.length>0);
+  else renderHome(mine);
+  resolveNames();
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render()},50));
+addEventListener('hashchange',e=>{editing=null;delGoal=null;delCh=false;pick.clear();pickVals={};showPrev=false;render();const m=$('meine');if(m&&!location.hash.slice(1)&&/#c-/.test(e.oldURL||''))m.scrollIntoView();else scrollTo(0,0)});
+
+function renderName(){
+  $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig.</p>
+  <form id="fname"><input id="u_name" maxlength="30" required placeholder="Dein Name" style="margin-top:14px"><button class="pri wide" type="submit" style="margin-top:12px">Los geht's</button></form></div>`;
+  $('fname').onsubmit=async e=>{e.preventDefault();const n=$('u_name').value.trim();if(!n)return;$('u_name').blur();const pid=safe(S.me),p={uid:S.me,nick:n};S.players[pid]=p;await w(()=>D('players/'+pid).set(p));render()};
+}
+
+function introHTML(){
+  return `<h1>Dieses Jahr ziehst du's durch.</h1>
+  <p class="lead">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
+  <ol class="steps">
+  <li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche, 4 Wochen lang. Es geht darum, dich selbst gut einzuschätzen und zu schaffen, was du dir vornimmst. Nicht darum, möglichst viel zu machen.</span></li>
+  <li><span><b>Lade deine Freunde ein.</b>Jeder macht mit seinen eigenen Zielen (maximal ${MAXGOALS}) mit.</span></li>
+  <li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit 8 €. Mit jeder Liegestütze, Seite oder Minute wird es weniger. Schaffst du dein Ziel jede Woche, steht es am Ende auf 0 €.</span></li>
+  <li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen deine Freunde</strong> den Rest für dich. Schaffen sie ihres nicht, <strong style="color:var(--ink)">zahlst du</strong> für sie mit. Das Geld geht an mosaique.</span></li>
+  </ol>
+  <div class="card" style="margin-top:32px"><div class="acct"><div><p class="meta">Dein Spendenkonto zum Start</p><p class="num">8 €</p></div><span class="pill">4 Wochen</span></div>
+  <div class="bar" style="margin-top:14px;height:10px"><span style="width:100%"></span></div>
+  <p class="meta" style="margin-top:10px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></div>
+`;
+}
+function renderIntro(member){
+  $('app').innerHTML=introHTML()+`
+  <p style="margin-top:24px"><a class="btn pri wide" href="#neu">Challenge starten</a></p>
+  <p style="text-align:center;margin-top:4px"><button class="ghost" id="b_demo">Beispiel mit Freunden ansehen</button></p>
+  ${member?'<p style="text-align:center"><a class="link" href="#">Zu meinen Challenges</a></p>':'<p class="meta" style="text-align:center;margin-top:12px">Eingeladen worden? Öffne einfach den Link, den du bekommen hast.</p>'}`;
+  $('b_demo').onclick=()=>S.me?startDemo():msg('Einen Moment, die App verbindet sich noch.');
+}
+
+function renderHome(list){
+  list.sort((a,b)=>(status(a).ended-status(b).ended)||(b.at||0)-(a.at||0));
+  let pot=0,open=0;
+  for(const ch of list){open+=openOf(ch,S.me);for(const u of playersOf(ch.id))pot+=paidOf(ch,u)}
+  const cards=list.map(ch=>{
+    const gs=myGoals(ch.id),{cur,started,ended,pi}=status(ch),live=started&&!ended;
+    const o=own(ch,S.me),op=openOf(ch,S.me),others=playersOf(ch.id).filter(u=>u!==S.me),multi=gs.length>1;
+    const when=!started?`startet ${fmt(ch.start)}`:ended?'beendet':`Woche ${cur+1} von ${ch.count}`;
+    const rows=gs.map(g=>{const e=evalP(ch,g,pi,cur),pct=Math.round(e.frac*100);
+      return live?`<div style="margin-top:${multi?14:16}px"><div class="goal" style="margin:0 0 8px"><span><b style="${multi?'font-size:18px':''}">${e.prog}</b> <span class="meta">von ${g.target} ${esc(g.unit)} ${esc(g.what)}</span></span><span class="pill ${e.ok?'good':''}">${e.r==='joker'?'Joker':pct+' %'}</span></div>
+        <div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>
+        <div class="row" style="margin-top:10px">${[1,5,10].map(n=>`<button class="plus sm" data-quick="${esc(g.id)}" data-n="${n}" aria-label="${n} ${esc(g.unit)} ${esc(g.what)} eintragen">+${n}</button>`).join('')}</div></div>`
+      :`<p class="meta" style="margin-top:12px">${g.target} ${esc(g.unit)} ${esc(g.what)} pro Woche</p>`}).join('');
+    return `<article class="card gcard" tabindex="0" data-go="${esc(ch.id)}">
+      <div class="row sb"><h3>${esc(ch.name)}</h3><span class="pill ${live?'pri':''}">${when}</span></div>
+      ${rows}
+      <div class="foot"><div class="avs">${others.slice(0,5).map(u=>av(u)).join('')}<span class="meta" style="margin-inline-start:8px">${isSolo(ch)?'allein':others.length?'mit '+others.slice(0,2).map(u=>`<span data-uid="${esc(u)}">${esc(name(u))}</span>`).join(', ')+(others.length>2?' +'+(others.length-2):''):'noch niemand eingeladen'}</span></div>
+      <div class="money"><b>${eur(o.left)}</b><span>Spendenkonto${op?` · <span class="neg">${eur(op)} fällig</span>`:''}</span></div></div>
+    </article>`;
+  }).join('<div style="height:12px"></div>');
+  $('app').innerHTML=introHTML()+`<h2 id="meine" style="margin-top:40px;font-size:clamp(26px,7vw,32px)">Meine Challenges</h2>
+  <p class="meta" style="margin-bottom:18px">${plural(list.length,'Challenge','Challenges')}${pot?` · zusammen schon ${eur(pot)} an mosaique`:''}${open?` · <span class="neg">${eur(open)} fällig</span>`:''}</p>
+  ${cards}
+  <p style="margin-top:20px"><a class="btn wide" href="#neu">+ Neue Challenge</a></p>
+  ${S.ch.demo?'':'<p style="text-align:center"><button class="ghost sm" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}`;
+  {const bd=$('b_demo');if(bd)bd.onclick=startDemo}
+  const app=$('app');
+  app.querySelectorAll('[data-go]').forEach(el=>{
+    el.onclick=e=>{if(!e.target.closest('button'))location.hash='c-'+el.dataset.go};
+    el.onkeydown=e=>{if(e.key==='Enter'&&e.target===el)location.hash='c-'+el.dataset.go};
+  });
+  app.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{const g=S.goals[b.dataset.quick],ch=S.ch[g.ch];addProgress(ch,g,status(ch).pi,plus(+b.dataset.n))});
+}
+
+function renderNew(){
+  $('app').innerHTML=`<p><a class="link" href="#">‹ Zurück</a></p><h1 style="font-size:clamp(30px,8vw,40px)">Neue Challenge</h1>
+  <p class="meta">4 Wochen · 8 € Spendenkonto für alle · das Geld geht an mosaique</p>
+  <form id="fnew" class="card" style="margin-top:20px">
+  <label for="n_name" style="margin-top:0">Name</label><input id="n_name" required maxlength="50" placeholder="z. B. Neujahrs-Challenge">
+  <label>Wer spielt mit?</label><div class="seg"><button type="button" data-solo="0" class="${newSolo?'':'on'}">Mit Freunden</button><button type="button" data-solo="1" class="${newSolo?'on':''}">Nur ich</button></div>
+  <p class="hint" style="margin-top:10px">${newSolo?'Was auf deinem Spendenkonto übrig bleibt, spendest du selbst.':'Was auf deinem Spendenkonto übrig bleibt, zahlen deine Freunde. Und du für sie. Nach dem Anlegen bekommst du einen Link zum Einladen.'}</p>
+  <label for="n_start">Start</label><input id="n_start" type="date" value="${today()}" required>
+  <button class="pri wide" type="submit" style="margin-top:22px">Challenge anlegen</button>
+  </form>`;
+  $('app').querySelectorAll('[data-solo]').forEach(b=>b.onclick=()=>{newSolo=b.dataset.solo==='1';const n=$('n_name').value,d=$('n_start').value;renderNew();$('n_name').value=n;$('n_start').value=d});
+  $('fnew').onsubmit=async e=>{
+    e.preventDefault();
+    const id=rnd();
+    const ch={id,name:$('n_name').value.trim(),start:$('n_start').value,days:7,count:WEEKS,mode:newSolo?'solo':'friends',model:newSolo?'self':'others',amt:AMT,cap:0,cause:'mosaique',by:S.me,at:Date.now()};
+    if(!ch.name||!ch.start)return;
+    document.activeElement.blur();
+    if(await w(()=>D('challenges/'+id).set(ch))){S.ch[id]=ch;location.hash='c-'+id}
+  };
+}
+
+function pickerForm(slots,first){
+  const sel=[...pick];
+  return `<form id="fpick">
+  <p class="hint">${first?'Wähl aus, was du dir vornimmst, gern mehreres (bis zu '+MAXGOALS+'). Nimm, was du auch in einer vollen Woche schaffst.':'Du kannst noch '+slots+' '+(slots===1?'Ziel':'Ziele')+' dazunehmen. Dein Spendenkonto bleibt bei 8 € und verteilt sich auf alle Ziele.'}</p>
+  <div class="chips">${PRESETS.map((p,i)=>`<button type="button" data-pick="${i}" class="${pick.has(i)?'on':''}" aria-pressed="${pick.has(i)}" ${!pick.has(i)&&pick.size>=slots?'disabled':''}>${esc(p.what)}</button>`).join('')}</div>
+  ${sel.length?`<div style="margin-top:16px">${sel.map(i=>{const p=PRESETS[i],v=pickVals[i]||{};return p.custom?
+    `<div class="pickrow" style="grid-template-columns:minmax(0,1fr) 90px 100px"><div><label for="pw${i}" style="margin-top:0">Was?</label><input id="pw${i}" data-pv="${i}" data-k="what" maxlength="40" required value="${esc(v.what||'')}" placeholder="z. B. Gitarre üben"></div><div><label for="pt${i}" style="margin-top:0">Pro Woche</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="3"></div><div><label for="pu${i}" style="margin-top:0">Einheit</label><input id="pu${i}" data-pv="${i}" data-k="unit" maxlength="20" value="${esc(v.unit||'')}" placeholder="Mal"></div></div>`
+    :`<div class="pickrow"><div><b>${esc(p.what)}</b><div class="meta">${esc(p.unit)} pro Woche</div></div><div><label for="pt${i}" class="meta" style="margin:0 0 4px;font-weight:500">Wie viel?</label><input id="pt${i}" data-pv="${i}" data-k="target" type="number" inputmode="numeric" min="1" required value="${esc(v.target||'')}" placeholder="z. B. ${p.ph}"></div></div>`}).join('')}</div>`:''}
+  <div class="row" style="margin-top:18px"><button class="pri" type="submit" style="flex:1" ${sel.length?'':'disabled'}>${first?'Ich bin dabei':'Hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div></form>`;
+}
+function goalForm(ch,g,started,first){
+  const raise=!!(g&&started);
+  return `<form id="fgoal" data-gid="${g?esc(g.id):''}">
+  ${raise?'<p class="hint">Nach dem Start kannst du ein Ziel nur noch erhöhen. Es gilt ab nächster Woche.</p>':first?'<p class="hint">Nimm, was du auch in einer vollen Woche schaffst. Lieber etwas weniger und durchziehen.</p>':'<p class="hint">Dein Spendenkonto bleibt bei 8 € und verteilt sich auf deine Ziele.</p>'}
+  <div class="grid2"><div><label for="g_area">Bereich</label><select id="g_area" ${raise?'disabled':''}>${AREAS.map(a=>`<option ${g&&g.area===a?'selected':''}>${a}</option>`).join('')}</select></div>
+  <div><label for="g_what">Was?</label><input id="g_what" maxlength="40" required value="${esc(g?g.what:'')}" placeholder="z. B. Liegestütze" ${raise?'disabled':''}></div>
+  <div><label for="g_target">Wie viel pro Woche?</label><input id="g_target" type="number" inputmode="numeric" min="${raise?g.target+1:1}" step="1" required value="${g?(raise?g.target+1:g.target):''}" placeholder="z. B. 50"></div>
+  <div><label for="g_unit">Einheit</label><input id="g_unit" maxlength="20" value="${esc(g?g.unit:'')}" placeholder="Stück, Minuten, Seiten" ${raise?'disabled':''}></div></div>
+  <div class="row" style="margin-top:20px"><button class="pri" type="submit" style="flex:1">${g?(raise?'Ziel erhöhen':'Ziel speichern'):first?'Ich bin dabei':'Ziel hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div>
+  ${g&&!started?'<p style="margin-top:10px"><button type="button" class="ghost sm" id="g_del">Ziel entfernen</button></p>':''}</form>`;
+}
+
+function goalCard(ch,g,cur,pi,many){
+  const idx=showPrev&&pi>0?pi-1:pi,e=evalP(ch,g,idx,cur),pct=Math.round(e.frac*100),gid=esc(g.id);
+  const ja=jokersAllowed(ch),ju=jokersUsed(g),jh=!!(e.c&&e.c.joker);
+  const bravos=EXTRAS.bravo?votesOn('bravo',g.id+'~'+idx).map(v=>v.voter):[];
+  const pokes=EXTRAS.poke&&!e.ok?votesOn('poke',g.id+'~'+idx).sort((a,b)=>(b.at||0)-(a.at||0)):[];
+  return `<div class="card"><div class="row sb"><span class="meta">${showPrev?'Letzte Woche':'Diese Woche'} · <b style="color:var(--ink)">${esc(g.what)}</b></span>${e.r==='joker'?'<span class="pill">Joker</span>':e.reached?'<span class="pill good">Geschafft +1</span>':e.r==='ahead'?'<span class="pill good">Vorgearbeitet</span>':`<span class="pill">${pct} %</span>`}</div>
+    <p class="big" style="margin-top:10px">${e.prog} <small>/ ${e.target} ${esc(g.unit)}</small></p>
+    ${e.carry>0?`<p class="hint pos" style="margin-top:6px">+ ${fmtN(r2(e.carry*e.target))} ${esc(g.unit)} vorgearbeitet aus der Woche davor</p>`:''}
+    ${e.extra>0?`<p class="hint pos" style="margin-top:6px">${fmtN(e.extra)} ${esc(g.unit)} extra. ${idx<ch.count-1?'Die zählen für die nächsten Wochen und senken dein Spendenkonto weiter.':'Das ist die letzte Woche, Respekt!'}</p>`:''}
+    <div class="bar ${e.ok?'ok':''}" style="margin-top:14px;height:10px"><span style="width:${pct}%"></span></div>
+    <div class="row" style="margin-top:16px">${[1,5,10].map(n=>`<button class="plus" data-add="${n}" data-gid="${gid}">+${n}</button>`).join('')}<button data-add="-1" data-gid="${gid}" aria-label="Eins abziehen">−1</button></div>
+    <form class="row fadd" data-gid="${gid}" style="margin-top:8px"><input type="number" inputmode="decimal" step="any" placeholder="Andere Menge" aria-label="Andere Menge für ${esc(g.what)}" style="flex:1 1 8em"><button type="submit">Eintragen</button></form>
+    <input class="fnote" data-gid="${gid}" maxlength="140" value="${esc(e.c?e.c.note:'')}" placeholder="Notiz für die anderen (optional)" aria-label="Notiz" style="margin-top:8px">
+    ${pokes.length||bravos.length?`<div class="msgs">${bravos.length?`<div class="m"><b>Bravo</b> von ${bravos.map(u=>`<span data-uid="${esc(u)}">${esc(name(u))}</span>`).join(', ')}!</div>`:''}${pokes.map(v=>`<div class="m"><b data-uid="${esc(v.voter)}">${esc(name(v.voter))}</b>: „${esc(v.text||'Los!')}“</div>`).join('')}</div>`:''}
+    <div class="row" style="margin-top:14px">${EXTRAS.joker&&(!e.ok||jh)&&(ju<ja||jh)?`<button class="ghost sm" data-joker="${gid}">${jh?'Joker zurücknehmen':`Joker setzen (${ja-ju} übrig)`}</button>`:''}<button class="ghost sm" data-edit="${gid}">Ziel erhöhen</button>${many?`<button class="ghost sm danger" data-delgoal="${gid}">Ziel löschen</button>`:''}</div>${delGoal===g.id?`<div class="msgs"><div class="m"><b>„${esc(g.what)}“ wirklich löschen?</b> Alle Einträge zu diesem Ziel sind dann weg.<div class="row" style="margin-top:10px"><button class="sm dfill" data-delgoalok="${gid}">Ja, löschen</button><button class="sm" data-delno="1">Abbrechen</button></div></div></div>`:''}</div>`;
+}
+
+function delBox(ch,mine,players,solo){
+  const owner=ch.demo||ch.by===S.me||!players.some(u=>u!==S.me&&u===ch.by);
+  if(!owner&&!mine.length)return'';
+  const label=owner?'Challenge löschen':'Challenge verlassen';
+  if(!delCh)return`<p style="text-align:center;margin-top:20px"><button class="ghost sm danger" id="b_del">${label}</button></p>`;
+  const txt=ch.demo?'Das Beispiel wird ausgeblendet.':owner?(solo||players.length<2?'Die Challenge und alle Einträge sind dann weg.':'Die Challenge wird für alle gelöscht, auch für deine Mitspieler. Alle Einträge sind dann weg.'):'Deine Ziele und Einträge sind dann weg. Die anderen spielen ohne dich weiter.';
+  return`<div class="card confirm" style="margin-top:20px"><h3>${label}?</h3><p class="hint">${txt} Das lässt sich nicht rückgängig machen.</p>
+  <div class="row" style="margin-top:12px"><button class="dfill" id="b_delok">Ja, ${owner?'löschen':'verlassen'}</button><button id="b_delno">Abbrechen</button></div></div>`;
+}
+/* Rangliste: Durchschnitt aller Wochen seit dem eigenen Einstieg bis heute, pro Woche höchstens 100 %, Joker-Wochen zählen nicht. */
+function rankOf(ch){
+  const{cur}=status(ch),last=Math.min(cur,ch.count-1);
+  const rows=playersOf(ch.id).map(u=>{let sum=0,n=0,ws=0,wn=0;
+    for(const g of goalsOfU(ch.id,u))for(let i=g.from||0;i<=last;i++){const e=evalP(ch,g,i,cur);if(e.r==='joker')continue;sum+=e.frac;n++;if(i===last){ws+=e.frac;wn++}}
+    return{u,avg:n?Math.round(sum/n*100):0,week:wn?Math.round(ws/wn*100):null}});
+  rows.sort((a,b)=>b.avg-a.avg||(b.week??0)-(a.week??0));
+  rows.forEach((r,i)=>r.place=i&&r.avg===rows[i-1].avg?rows[i-1].place:i+1);
+  return rows;
+}
+function rankCard(ch){
+  const{started}=status(ch);
+  if(isSolo(ch)||!started||playersOf(ch.id).length<2)return'';
+  const rows=rankOf(ch).map(r=>`<li class="${r.u===S.me?'me':''}"><span class="pl">${r.place}.</span><span class="nm"><b${r.u===S.me?'':` data-uid="${esc(r.u)}"`}>${r.u===S.me?'Du':esc(name(r.u))}</b><span class="bar ${r.avg>=100?'ok':''}"><span style="width:${r.avg}%"></span></span></span><span class="pc"><b>${r.avg} %</b><small>${r.week==null?'Joker':'diese Woche '+r.week+' %'}</small></span></li>`).join('');
+  return `<h2>Rangliste</h2><div class="card"><ol class="rank">${rows}</ol><p class="hint" style="margin-top:12px">Platz nach dem Durchschnitt aller Wochen seit dem Einstieg. Pro Woche zählen höchstens 100 % vom eigenen Ziel.</p></div>`;
+}
+function renderCh(ch){
+  const{cur,started,ended,pi}=status(ch),solo=isSolo(ch),live=started&&!ended;
+  const[ra,rb]=range(ch,pi);
+  const head=!started?`Startet am ${fmt(ch.start)}`:ended?'Beendet':`Woche ${cur+1} von ${ch.count} · ${fmt(ra)}–${fmt(rb)}`;
+  const mine=myGoals(ch.id),players=playersOf(ch.id),others=players.filter(u=>u!==S.me);
+  const canAdd=!ended&&mine.length&&mine.length<MAXGOALS&&!solo||(!ended&&solo&&mine.length&&mine.length<MAXGOALS);
+
+  // Mein Bereich
+  let me='';
+  if(!S.me)me='<div class="card">Verbinde …</div>';
+  else if(!mine.length){
+    me=solo&&players.length?'<div class="card">Das ist eine Solo-Challenge.</div>':ended?'<div class="card">Diese Challenge ist vorbei.</div>':
+      `<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}</div>`;
+  } else {
+    const ed=editing&&editing!=='new'?S.goals[editing]:null;
+    const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Ziel erhöhen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
+      :live?goalCard(ch,g,cur,pi,mine.length>1)
+      :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${g.target} ${esc(g.unit)} ${esc(g.what)} pro Woche</h3>${!started?`<p class="hint">Eintragen geht ab dem ${fmt(ch.start)}.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
+    me=parts.join('<div style="height:12px"></div>');
+    if(editing==='new')me+=`<div style="height:12px"></div><div class="card"><h3>Weitere Ziele</h3>${pickerForm(MAXGOALS-mine.length,false)}</div>`;
+    const bar=[];
+    if(live&&pi>0)bar.push(`<button class="ghost sm" id="b_prev">${showPrev?'Zur aktuellen Woche':'Letzte Woche nachtragen'}</button>`);
+    if(canAdd&&editing!=='new')bar.push(`<button class="ghost sm" id="b_addgoal">+ Weiteres Ziel (${mine.length} von ${MAXGOALS})</button>`);
+    if(bar.length)me+=`<div class="row" style="margin-top:8px">${bar.join('')}</div>`;
+  }
+
+  // Spendenkonto
+  let acct='';
+  if(mine.length){
+    const o=own(ch,S.me),op=openOf(ch,S.me),pa=paidOf(ch,S.me);
+    acct=`<h2>Spendenkonto</h2><div class="card"><p class="num" style="font-size:clamp(44px,12vw,64px);font-weight:800;line-height:.95">${eur(o.left)}</p><p class="meta" style="margin-top:8px">von ${eur(o.start)}${mine.length>1?`, verteilt auf ${mine.length} Ziele`:''} · ${solo?'den Rest spendest du an mosaique':'den Rest zahlen deine Freunde an mosaique'}</p>
+    <div class="bar" style="margin-top:14px;height:10px"><span style="width:${o.start?Math.round(o.left/o.start*100):0}%"></span></div>
+    ${op?`<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"><p><b class="neg">${eur(op)} fällig</b> <span class="meta">${solo?'aus abgelaufenen Wochen':'für die anderen aus abgelaufenen Wochen'}. Bei betterplace „Eigener Betrag“ wählen und unter „Dein öffentlicher Kommentar“ <b>CSC</b> eintragen.</span></p>
+    <div class="row" style="margin-top:10px"><a class="btn pri" href="${DONATE}" target="_blank" rel="noopener">Jetzt an mosaique spenden</a><button id="b_paid">Erledigt</button></div></div>`:''}
+    ${pa?`<p class="meta" style="margin-top:12px">Du hast ${eur(pa)} gespendet. <button class="ghost sm" id="b_unpaid">zurücknehmen</button></p>`:''}</div>`;
+  }
+
+  // Die anderen, je Person mit allen Zielen
+  let people='';
+  if(!solo){
+    const rows=others.map(u=>{
+      const gs=goalsOfU(ch.id,u),sh=shareOf(ch,u);
+      const lines=gs.map(g=>{const e=evalP(ch,g,pi,cur),pct=Math.round(e.frac*100),bid=g.id+'~'+pi;
+        const vb=!!myVote('bravo',bid),nb=votesOn('bravo',bid).length;
+        return `<div style="margin-top:8px"><div class="row sb"><span class="meta">${live?`${e.prog} von ${e.target}`:g.target} ${esc(g.unit)} ${esc(g.what)}${live?'':' pro Woche'}${e.r==='joker'&&live?' · Joker':''}${e.r==='ahead'&&live?' · vorgearbeitet':''}</span>${live?`<b class="${e.ok?'pos':''}" style="font-family:Outfit">${pct} %</b>`:''}</div>
+          ${live?`<div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>`:''}
+          ${e.c&&e.c.note&&live?`<p class="note">„${esc(e.c.note)}“</p>`:''}
+          ${mine.length&&live?`<div class="row" style="margin-top:6px">${e.ok?(EXTRAS.bravo?`<button class="sm ${vb?'on':''}" data-vote="bravo" data-t="${esc(bid)}" aria-pressed="${vb}">Bravo${nb?' · '+nb:''}</button>`:''):(EXTRAS.poke?`<button class="sm" data-poke="${esc(bid)}" data-who="${esc(u)}" data-rest="${esc(r2(e.target-e.prog)+' '+(g.unit||'')+' '+(g.what||''))}">Anstupsen</button>`:'')}</div><div id="pk-${esc(bid)}"></div>`:''}</div>`}).join('');
+      return `<div style="grid-template-columns:42px minmax(0,1fr)">${av(u,'lg')}<div><div class="row sb"><b data-uid="${esc(u)}">${esc(name(u))}</b>${sh&&mine.length&&live?(r2(sh.week)<0.01?'<span class="meta pos">kostet dich nichts</span>':`<span class="meta">kostet dich diese Woche ${eur(sh.week)}</span>`):''}</div>${lines}</div></div>`;
+    }).join('');
+    people=`<h2>Deine Mitspieler</h2><div class="card">${rows?`<div class="people">${rows}</div>`:'<p class="meta">Noch niemand dabei.</p>'}
+    <div style="margin-top:${rows?18:10}px;padding-top:${rows?16:0}px;${rows?'border-top:1px solid var(--line)':''}"><p class="meta">Wer den Link öffnet, kann mitmachen.</p><button class="pri" id="b_share" style="margin-top:8px">Einladungslink kopieren</button>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div></div>`;
+  }
+
+  const shown=Math.max(0,Math.min(cur,ch.count-1));
+  const cols=goalsOf(ch.id);
+  const hist=started&&cols.length?`<details class="card"><summary>Verlauf und Punkte</summary><div class="scroll"><table><thead><tr><th>Woche</th>${cols.map(g=>`<th><span data-uid="${esc(g.uid)}">${esc(name(g.uid))}</span><br><span class="meta" style="font-weight:400">${esc(g.what)}</span></th>`).join('')}</tr></thead><tbody>${
+    Array.from({length:shown+1},(_,i)=>shown-i).map(i=>`<tr><td class="name">${i+1}</td>${cols.map(g=>{if(i<(g.from||0))return'<td class="meta">–</td>';const e=evalP(ch,g,i,cur);return`<td class="${e.ok?'pos':e.r==='fail'?'neg':''}">${Math.round(e.frac*100)} %${e.r==='win'?' ✓':e.r==='fail'?' ✗':e.r==='joker'?' J':e.r==='ahead'?' V':''}</td>`}).join('')}</tr>`).join('')
+  }<tr><td><b>Punkte</b></td>${cols.map(g=>{const p=score(ch,g).pts;return`<td><b>${p>0?'+':''}${p}</b></td>`}).join('')}</tr></tbody></table></div>
+  ${players.length>1?`<p class="meta" style="margin-top:10px">Gesamt: ${players.map(u=>{const p=ptsOf(ch,u);return`<span data-uid="${esc(u)}">${esc(name(u))}</span> ${p>0?'+':''}${p}`}).join(' · ')}</p>`:''}</details>`:'';
+
+  const startInvite=!solo&&mine.length&&!others.length;
+  $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>
+  <h1 style="font-size:clamp(30px,8vw,40px)">${esc(ch.name)}</h1><p class="meta" style="margin-bottom:22px">${esc(head)} · ${solo?'allein':players.length?plural(players.length,'Person','Leute'):'noch niemand dabei'}</p>
+  ${startInvite?`<div class="card" style="margin-bottom:12px"><h3>Lade deine Freunde ein</h3><p class="hint">Ohne Mitspieler zahlt niemand für dich. Schick den Link rum, wer ihn öffnet, kann mitmachen.</p><button class="pri" id="b_share2" style="margin-top:10px">Einladungslink kopieren</button></div>`:''}
+  ${me}${rankCard(ch)}${acct}${people}
+  <div style="height:28px"></div>${hist}
+  <details class="card"><summary>Regeln und Einstellungen</summary>
+  <p class="hint">Jede Woche zählt pro Ziel: ganz erreicht gibt +1, verfehlt −1. Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*ch.count)} und sinkt anteilig mit jedem Fortschritt. Was du über dein Wochenziel hinaus schaffst, wird auf die nächsten Wochen angerechnet (nicht auf verpasste Wochen). Hast du mehrere Ziele (bis zu ${MAXGOALS}), verteilt es sich gleichmäßig darauf. ${solo?'Was übrig bleibt, spendest du an mosaique.':'Was am Ende einer Woche übrig bleibt, zahlen die anderen an mosaique, gleichmäßig geteilt. Und du für sie. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.'} Gespielt wird auf Vertrauen.</p>
+  ${EXTRAS.joker?'<p class="hint"><b>Joker:</b> Pro Ziel einmal eine Woche aussetzen, ohne Minus und ohne Spende.</p>':''}
+  <label for="s_nick">Dein Anzeigename</label><form id="fnick" class="row"><input id="s_nick" maxlength="30" value="${esc(S.players[safe(S.me||'')]?.nick||'')}" placeholder="${esc(S.names[S.me]||'Name')}" style="flex:1 1 10em"><button type="submit">Speichern</button></form>
+  </details>
+  ${delBox(ch,mine,players,solo)}`;
+  bindCh(ch,mine,cur,pi);
+}
+
+function bindCh(ch,mine,cur,pi){
+  const app=$('app'),on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+  on('b_enddemo',endDemo);
+  const share=async id=>{if(ch.demo){$(id).textContent='Im Beispiel geht das nicht';return}const bs=$(id),u=location.href.split('#')[0]+'#c-'+ch.id;if(navigator.share&&S.mode==='firebase'){try{await navigator.share({title:'CSC – '+ch.name,text:'Mach mit bei meiner Challenge „'+ch.name+'“!',url:u});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(u);bs.textContent='Link kopiert ✓'}catch(e){bs.textContent='Link: '+u}};
+  on('b_share',()=>share('b_share'));on('b_share2',()=>share('b_share2'));
+  const fg=$('fgoal');
+  if(fg)fg.onsubmit=async e=>{
+    e.preventDefault();
+    const started=cur>=0,t=Math.floor(+$('g_target').value),old=fg.dataset.gid?S.goals[fg.dataset.gid]:null;
+    if(!(t>0))return;
+    let g;
+    if(old&&started){
+      if(t<=old.target)return;
+      g={...old,target:t,raisedAt:Date.now()};
+      const cid=old.id+'~'+pi;
+      if(!S.checks[cid]&&cur<ch.count){const c={id:cid,goal:old.id,ch:ch.id,uid:S.me,period:pi,progress:0,target:old.target,note:'',at:Date.now()};if(await w(()=>D('checkins/'+cid).set(c)))S.checks[cid]=c}
+    } else {
+      if(!old&&myGoals(ch.id).length>=MAXGOALS)return;
+      const id=old?old.id:ch.id+'~'+safe(S.me)+(myGoals(ch.id).length?'~'+rnd():'');
+      g={id,ch:ch.id,uid:S.me,area:$('g_area').value,what:$('g_what').value.trim(),unit:$('g_unit').value.trim(),target:t,from:old?old.from:Math.max(0,cur),at:old?old.at:Date.now()};
+    }
+    if(!g.what)return;
+    document.activeElement.blur();
+    if(await w(()=>D('goals/'+g.id).set(g))){S.goals[g.id]=g;editing=null;render()}
+  };
+  on('g_cancel',()=>{editing=null;pick.clear();pickVals={};render()});
+  const fp=$('fpick');
+  if(fp){
+    fp.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const i=+b.dataset.pick;pick.has(i)?pick.delete(i):pick.add(i);render()});
+    fp.querySelectorAll('[data-pv]').forEach(inp=>inp.oninput=()=>{(pickVals[inp.dataset.pv]=pickVals[inp.dataset.pv]||{})[inp.dataset.k]=inp.value});
+    fp.onsubmit=async e=>{
+      e.preventDefault();
+      const have=myGoals(ch.id).length,list=[];
+      for(const i of pick){const p=PRESETS[i],v=pickVals[i]||{},t=Math.floor(+v.target);
+        const what=p.custom?(v.what||'').trim():p.what;if(!(t>0)||!what)return msg('Bitte für jedes Ziel eine Menge eintragen.');
+        list.push({area:p.custom?'Sonstiges':p.area,what,unit:p.custom?(v.unit||'').trim()||'Mal':p.unit,target:t})}
+      if(!list.length||have+list.length>MAXGOALS)return;
+      document.activeElement.blur();
+      let n=0;
+      for(const x of list){const id=ch.id+'~'+safe(S.me)+(have+n?'~'+rnd():'');const g={id,ch:ch.id,uid:S.me,...x,from:Math.max(0,cur),at:Date.now()+n};
+        if(await w(()=>D('goals/'+id).set(g))){S.goals[id]=g;n++}}
+      pick.clear();pickVals={};editing=null;render();
+    };
+  }
+  on('g_del',async()=>{const id=$('fgoal').dataset.gid;if(id&&await w(()=>D('goals/'+id).delete())){delete S.goals[id];editing=null;render()}});
+  on('b_addgoal',()=>{editing='new';render()});
+  on('b_prev',()=>{showPrev=!showPrev;render()});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editing=b.dataset.edit;render()});
+  const idx=showPrev&&pi>0?pi-1:pi;
+  const patch=(gid,f)=>{const g=S.goals[gid];if(g&&g.uid===S.me)addProgress(ch,g,idx,f)};
+  app.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>patch(b.dataset.gid,plus(+b.dataset.add)));
+  app.querySelectorAll('.fadd').forEach(f=>f.onsubmit=e=>{e.preventDefault();const i=f.querySelector('input'),n=+i.value;i.value='';i.blur();if(n)patch(f.dataset.gid,plus(n))});
+  app.querySelectorAll('.fnote').forEach(i=>i.onchange=()=>patch(i.dataset.gid,c=>{c.note=i.value.trim()}));
+  app.querySelectorAll('[data-joker]').forEach(b=>b.onclick=()=>patch(b.dataset.joker,c=>{c.joker=!c.joker}));
+  app.querySelectorAll('[data-vote]').forEach(b=>b.onclick=async()=>{
+    const kind=b.dataset.vote,t=b.dataset.t,vid=kind+'~'+t+'~'+safe(S.me);
+    b.disabled=true;
+    if(S.votes[vid]){if(await w(()=>D('votes/'+vid).delete()))delete S.votes[vid]}
+    else{const v={kind,target:t,ch:ch.id,voter:S.me,at:Date.now()};if(await w(()=>D('votes/'+vid).set(v)))S.votes[vid]=v}
+    render();
+  });
+  app.querySelectorAll('[data-poke]').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.poke,box=$('pk-'+t),who=name(b.dataset.who);
+    if(box.innerHTML){box.innerHTML='';return}
+    const list=POKES.concat([`Noch ${b.dataset.rest}, das packst du!`]);
+    box.innerHTML=`<div class="pokes">${list.map((p,i)=>`<button class="sm" data-pi="${i}" style="font-weight:500">${esc(p)}</button>`).join('')}</div>`;
+    box.querySelectorAll('[data-pi]').forEach(x=>x.onclick=async()=>{
+      const text=list[+x.dataset.pi],vid='poke~'+t+'~'+safe(S.me),v={kind:'poke',target:t,ch:ch.id,voter:S.me,text,at:Date.now()};
+      if(!await w(()=>D('votes/'+vid).set(v)))return;
+      S.votes[vid]=v;
+      const msgTxt=`${who}, ${text} (${ch.name}: ${location.href.split('#')[0]}#c-${ch.id})`;
+      box.innerHTML=`<p class="meta" style="margin-top:8px">Angestupst! ${esc(who)} sieht es in der App. <a class="link" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">Auch per WhatsApp schicken</a></p>`;
+    });
+  });
+  const pid=ch.id+'~'+safe(S.me);
+  on('b_paid',async()=>{const p={ch:ch.id,uid:S.me,amount:owes(ch,S.me),at:Date.now()};if(await w(()=>D('paid/'+pid).set(p))){S.paid[pid]=p;render()}});
+  on('b_unpaid',async()=>{if(await w(()=>D('paid/'+pid).delete())){delete S.paid[pid];render()}});
+  const fn=$('fnick');if(fn)fn.onsubmit=async e=>{e.preventDefault();const n=$('s_nick').value.trim();$('s_nick').blur();const k=safe(S.me);const p={uid:S.me,nick:n};if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}};
+  on('b_del',()=>{delCh=true;render();const b=$('b_delok');if(b)b.scrollIntoView({block:'center'})});
+  on('b_delno',()=>{delCh=false;render()});
+  on('b_delok',async()=>{
+    if(ch.demo){endDemo();return}
+    const players=playersOf(ch.id),owner=ch.by===S.me||!players.some(u=>u!==S.me&&u===ch.by);
+    const mineOnly=x=>owner||x.uid===S.me;
+    for(const[k,c]of[['checks','checkins'],['votes','votes'],['paid','paid'],['goals','goals']])
+      for(const[id,x]of Object.entries(S[k]))if(x&&x.ch===ch.id&&(k==='votes'?(owner||x.voter===S.me):mineOnly(x))){if(await w(()=>D(c+'/'+id).delete()))delete S[k][id]}
+    if(owner&&await w(()=>D('challenges/'+ch.id).delete()))delete S.ch[ch.id];
+    delCh=false;location.hash='';render();msg(owner?'Challenge gelöscht.':'Du hast die Challenge verlassen.');
+  });
+  app.querySelectorAll('[data-delgoal]').forEach(b=>b.onclick=()=>{delGoal=b.dataset.delgoal;render()});
+  app.querySelectorAll('[data-delno]').forEach(b=>b.onclick=()=>{delGoal=null;render()});
+  app.querySelectorAll('[data-delgoalok]').forEach(b=>b.onclick=async()=>{
+    const gid=b.dataset.delgoalok;
+    for(const[id,x]of Object.entries(S.checks))if(x&&x.goal===gid){if(await w(()=>D('checkins/'+id).delete()))delete S.checks[id]}
+    if(await w(()=>D('goals/'+gid).delete()))delete S.goals[gid];
+    delGoal=null;render();
+  });
+}
+
+async function w(fn){
+  if(!db){msg('Keine Verbindung zur Datenbank.');return false}
+  try{await fn();return true}catch(e){
+    const c=e&&e.code;
+    if(c==='resource-exhausted'||c==='quota_exceeded')msg('Das Speicherlimit ist erreicht. Morgen geht es weiter.');
+    else if(c==='invalid_argument'||c==='permission-denied')msg('Du darfst hier nichts speichern.');
+    else msg('Speichern hat nicht geklappt. Versuch es gleich noch mal.');
+    return false;
+  }
+}
+function msg(t){$('msg').innerHTML=t?`<div class="warn">${esc(t)}</div>`:'';if(t)setTimeout(()=>msg(''),7000)}
+
+async function resolveNames(){
+  if(!user)return;
+  const ids=[...new Set(Object.values(S.goals).map(g=>g.uid).concat(Object.values(S.votes).map(v=>v.voter)).concat(S.me?[S.me]:[]))].filter(Boolean);
+  try{const ps=await user.profiles(ids);let ch=false;for(const id of ids){const n=ps&&ps[id]&&ps[id].name;if(n&&S.names[id]!==n){S.names[id]=n;ch=true}}
+    if(ch){document.querySelectorAll('[data-uid]').forEach(el=>{el.textContent=name(el.dataset.uid)});document.querySelectorAll('[data-ini]').forEach(el=>{el.textContent=initials(name(el.dataset.ini))})}}catch(e){}
+}
+
+function sub(col,key){
+  const t=setTimeout(()=>{if(!S.loaded)$('app').innerHTML='<p class="meta">Die Daten sind gerade nicht erreichbar. Einen Moment …</p>'},10000);
+  db.collection(col).onSnapshot(snap=>{
+    const m={};snap.docs.forEach(d=>{if(d.exists){const v=d.data();m[d.id]={...v,id:v.id||d.id}}});
+    S[key]={...m,...DEMO[key]};if(!snap.metadata.fromCache){clearTimeout(t);S.loaded++;if(col==='players')S.plLoaded=true}
+    render();
+  },()=>{clearTimeout(t);msg('Verbindung zu den Daten verloren. Lade die Seite neu.')});
+}
+
+/* ===== Datenbank: Firebase (eigene Website) oder Claude-Artifact ===== */
+async function connectFirebase(){
+  const[{initializeApp},{getAuth,signInAnonymously,onAuthStateChanged},F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+  const app=initializeApp(CFG);
+  let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){fs=F.getFirestore(app)}
+  const auth=getAuth(app);
+  S.me=await new Promise((res,rej)=>{const off=onAuthStateChanged(auth,u=>{if(u){off();res(u.uid)}});signInAnonymously(auth).catch(rej)});
+  const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
+  db={collection:c=>({onSnapshot:(next,err)=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},q=>next({docs:q.docs.map(wrap),metadata:{fromCache:q.metadata.fromCache}}),err)}),
+      doc:p=>{const r=F.doc(fs,p);return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r)}}};
+  S.mode='firebase';
+}
+async function connectClaude(){
+  try{user=await window.claude?.use?.('user')}catch(e){}
+  try{db=await window.claude?.use?.('db')}catch(e){}
+  if(user){try{S.me=await user.id()}catch(e){}}
+  S.mode='claude';
+}
+(async()=>{
+  try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
+  catch(e){console.error(e);db=null}
+  if(!db){$('app').innerHTML='<div class="card">Verbindung zur Datenbank hat nicht geklappt. Lade die Seite neu.</div>';return}
+  ['challenges:ch','goals:goals','checkins:checks','votes:votes','players:players','paid:paid'].forEach(x=>{const[c,k]=x.split(':');sub(c,k)});
+})();
+render();
+}
+</script>
+</body>
+</html>
