@@ -311,11 +311,11 @@ function render(){
   pendingRender=false;
   if(S.mode==='firebase'&&S.me&&S.plLoaded&&!S.players[safe(S.me)]?.nick){renderName();return}
   const h=location.hash.slice(1);
-  const mine=Object.values(S.ch).filter(ch=>myGoals(ch.id).length);
+  const mine=Object.values(S.ch).filter(ch=>myGoals(ch.id).length||(S.me&&ch.by===S.me));
   $('howlink').style.visibility=h==='so-gehts'?'hidden':'visible';
   if(h.startsWith('c-')){if(S.ch[h.slice(2)])renderCh(S.ch[h.slice(2)]);else $('app').innerHTML=S.loaded>=2?'<div class="card">Diese Challenge gibt es nicht (mehr).</div>':'<p class="meta">Lade …</p>'}
   else if(h==='neu')renderNew();
-  else if(h==='so-gehts'||!mine.length)renderIntro(mine.length>0);
+  else if(h==='so-gehts')renderIntro(mine.length>0);
   else renderHome(mine);
   resolveNames();
 }
@@ -324,7 +324,8 @@ addEventListener('hashchange',e=>{editing=null;pickGoal={};delGoal=null;delCh=fa
 
 function renderName(){
   $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig.</p>
-  <form id="fname"><input id="u_name" maxlength="30" required placeholder="Dein Name" style="margin-top:14px"><button class="pri wide" type="submit" style="margin-top:12px">Los geht's</button></form></div>`;
+  <form id="fname"><input id="u_name" maxlength="30" required placeholder="Dein Name" style="margin-top:14px"><button class="pri wide" type="submit" style="margin-top:12px">Los geht's</button></form></div>
+  <p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Ich spiele schon mit: anmelden</button></p>`;bindAcc($('app'));
   $('fname').onsubmit=async e=>{e.preventDefault();const n=$('u_name').value.trim();if(!n)return;$('u_name').blur();const pid=safe(S.me),p={uid:S.me,nick:n};S.players[pid]=p;await w(()=>D('players/'+pid).set(p));render()};
 }
 
@@ -347,13 +348,43 @@ function introHTML(){
 }
 function openHow(){
   const h=location.hash.slice(1),back=h.startsWith('c-')?'Zurück zur Challenge':'Zurück';
-  const el=$('how');
-  el.innerHTML=`<div class="in"><div class="bar-top"><button class="ghost" data-howclose="1">‹ ${back}</button></div>${introHTML()}<p style="margin-top:28px"><button class="pri wide" data-howclose="1">${back}</button></p></div>`;
+  openSheet(`${introHTML()}<p style="margin-top:28px"><button class="pri wide" data-howclose="1">${back}</button></p>`,back);
+}
+function openSheet(html,back){
+  const el=$('how');back=back||'Zurück';
+  el.innerHTML=`<div class="in"><div class="bar-top"><button class="ghost" data-howclose="1">‹ ${back}</button></div>${html}</div>`;
   el.hidden=false;el.scrollTop=0;document.body.style.overflow='hidden';
   history.pushState({how:1},'');
   el.querySelectorAll('[data-howclose]').forEach(b=>b.onclick=()=>history.back());
   el.querySelector('[data-howclose]').focus();
 }
+/* ===== Zugang sichern (E-Mail + Passwort, freiwillig) ===== */
+const AUTHERR={'auth/email-already-in-use':'Diese E-Mail ist schon vergeben. Wähl unten „Anmelden“.','auth/credential-already-in-use':'Diese E-Mail ist schon vergeben. Wähl unten „Anmelden“.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse stimmt nicht.','auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.','auth/too-many-requests':'Zu viele Versuche. Probier es in ein paar Minuten nochmal.','auth/operation-not-allowed':'Das Sichern ist noch nicht eingerichtet. Bitte gib Corinna Bescheid.','auth/network-request-failed':'Keine Verbindung. Probier es gleich nochmal.'};
+const authMsg=e=>AUTHERR[e&&e.code]||'Das hat nicht geklappt. Probier es nochmal.';
+function openAcc(mode){
+  const sec=mode==='secure';
+  openSheet(`<h1 style="font-size:clamp(28px,7.5vw,38px)">${sec?'Zugang sichern':'Mit deinem Zugang anmelden'}</h1>
+  <p class="lead" style="font-size:17px;font-weight:500">${sec?'Die App erkennt dich bisher nur an diesem Browser. Mit E-Mail und Passwort verlierst du deine Challenges nicht und kannst sie auch auf einem anderen Gerät oder vom Home-Bildschirm aus öffnen.':'Du hast deinen Zugang schon auf einem anderen Gerät gesichert? Dann melde dich hier mit derselben E-Mail und demselben Passwort an.'}</p>
+  <form id="facc" class="card" style="margin-top:20px"><label for="a_mail" style="margin-top:0">E-Mail</label><input id="a_mail" type="email" autocomplete="email" required>
+  <label for="a_pw">Passwort${sec?' (mindestens 6 Zeichen)':''}</label><input id="a_pw" type="password" autocomplete="${sec?'new-password':'current-password'}" minlength="6" required>
+  <p id="a_err" class="neg" style="font-size:14px;margin-top:10px" role="alert"></p>
+  <button class="pri wide" type="submit" style="margin-top:8px">${sec?'Zugang sichern':'Anmelden'}</button>
+  ${sec?'':'<p style="margin-top:8px"><button type="button" class="ghost sm" id="a_reset">Passwort vergessen?</button></p>'}</form>
+  <p class="hint" style="margin-top:14px">${sec?'Wir schicken dir keine Werbung. Die E-Mail brauchst du nur zum Anmelden und falls du dein Passwort vergisst.':'Anmelden ersetzt die Person, die die App in diesem Browser gerade für dich angelegt hat.'}</p>
+  <p style="margin-top:6px"><button class="ghost sm" id="a_switch">${sec?'Schon gesichert? Anmelden':'Noch nicht gesichert? Zugang sichern'}</button></p>`);
+  $('a_switch').onclick=()=>{history.back();setTimeout(()=>openAcc(sec?'login':'secure'),60)};
+  const err=t=>{$('a_err').textContent=t||''};
+  const rs=$('a_reset');if(rs)rs.onclick=async()=>{const m=$('a_mail').value.trim();if(!m)return err('Gib zuerst deine E-Mail ein.');try{await S.acc.reset(m);err('');$('a_err').className='pos';$('a_err').textContent='Wir haben dir eine E-Mail zum Zurücksetzen geschickt.'}catch(e){$('a_err').className='neg';err(authMsg(e))}};
+  $('facc').onsubmit=async e=>{e.preventDefault();err('');const m=$('a_mail').value.trim(),pw=$('a_pw').value,b=e.submitter||$('facc').querySelector('[type=submit]');b.disabled=true;
+    try{if(sec){await S.acc.link(m,pw);history.back();msg('Zugang gesichert. Auf einem anderen Gerät wählst du „Anmelden“.');render()}else{await S.acc.login(m,pw)}}catch(x){err(authMsg(x))}finally{b.disabled=false}};
+}
+function accHTML(where){
+  if(S.mode!=='firebase')return'';
+  if(S.email)return where==='home'?`<p class="hint" style="text-align:center;margin-top:18px">Dein Zugang ist gesichert (${esc(S.email)}). Auf einem anderen Gerät: „Anmelden“ wählen.</p>`:'';
+  if(where==='banner')return`<div class="card" style="margin:0 0 16px;border:1.5px solid var(--pri)"><b>Sichere deinen Zugang</b><p class="hint" style="margin-top:4px">Sonst können deine Challenges verloren gehen, wenn der Browser seine Daten löscht. Damit öffnest du sie auch auf anderen Geräten.</p><div class="row" style="margin-top:10px"><button class="pri sm" data-acc="secure">Zugang sichern</button><button class="ghost sm" data-acc="login">Schon gesichert? Anmelden</button></div></div>`;
+  return`<p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Schon einen Zugang? Anmelden</button></p>`;
+}
+function bindAcc(root){(root||document).querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>openAcc(b.dataset.acc))}
 function closeHow(){const el=$('how');if(el.hidden)return;el.hidden=true;el.innerHTML='';document.body.style.overflow=''}
 addEventListener('popstate',()=>closeHow());
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('how').hidden)history.back()});
@@ -364,6 +395,7 @@ function renderIntro(member){
   ${CFG.apiKey?'':'<p style="text-align:center;margin-top:4px"><button class="ghost" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}
   ${member?'<p style="text-align:center"><a class="link" href="#">Zu meinen Challenges</a></p>':'<p class="meta" style="text-align:center;margin-top:12px">Eingeladen worden? Öffne einfach den Link, den du bekommen hast.</p>'}`;
   {const bd=$('b_demo');if(bd)bd.onclick=()=>S.me?startDemo():msg('Einen Moment, die App verbindet sich noch.')};
+  {const a=$('app');a.insertAdjacentHTML('beforeend',accHTML('intro'));bindAcc(a)}
 }
 
 function renderHome(list){
@@ -381,26 +413,27 @@ function renderHome(list){
       :`<p class="meta" style="margin-top:12px">${esc(goalLabel(g))} pro Woche</p>`}).join('');
     return `<article class="card gcard" tabindex="0" data-go="${esc(ch.id)}">
       <div class="row sb"><h3>${esc(ch.name)}</h3><span class="pill ${live?'pri':''}">${when}</span></div>
-      ${rows}
+      ${rows||'<p class="hint" style="margin-top:10px">Du hast hier noch kein Ziel. Antippen und Ziel wählen.</p>'}
       ${!isSolo(ch)&&playersOf(ch.id).length>1?(()=>{const rk=started?rankOf(ch):playersOf(ch.id).map(u=>({u,avg:0,place:null}));return `<div class="mini">${rk.slice(0,6).map(r=>`<span class="${r.u===S.me?'me':''}">${r.place?r.place+'. ':''}${r.u===S.me?'Du':`<span data-uid="${esc(r.u)}">${esc(name(r.u))}</span>`} <b>${r.avg} %</b></span>`).join('')}${rk.length>6?`<span>+${rk.length-6}</span>`:''}</div>`})():''}
       <div class="foot"><div class="avs">${others.slice(0,5).map(u=>av(u)).join('')}<span class="meta" style="margin-inline-start:8px">${isSolo(ch)?'allein':others.length?'mit '+others.slice(0,2).map(u=>`<span data-uid="${esc(u)}">${esc(name(u))}</span>`).join(', ')+(others.length>2?' +'+(others.length-2):''):'noch niemand eingeladen'}</span></div>
       <div class="money"><b>${eur(o.left)}</b><span>Spendenkonto${op?` · <span class="neg">${eur(op)} fällig</span>`:''}</span></div></div>
     </article>`;
   }).join('<div style="height:12px"></div>');
   let tot=0;for(const ch of list)tot+=own(ch,S.me).left;tot=r2(tot);
-  $('app').innerHTML=`<h1 style="font-size:clamp(30px,8vw,44px)">Dieses Jahr ziehst du's durch.</h1>
+  $('app').innerHTML=`${list.length?accHTML('banner'):''}<h1 style="font-size:clamp(30px,8vw,44px)">Dieses Jahr ziehst du's durch.</h1>
   <p class="lead" style="font-size:clamp(17px,4.5vw,20px)">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
   <details class="card howbox" style="margin-top:18px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}
   <p class="meta" style="margin-top:16px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></details>
   <h2 id="meine" style="margin-top:32px;font-size:clamp(24px,6.5vw,30px)">Meine Challenges</h2>
   <p class="meta" style="margin-bottom:18px">${plural(list.length,'Challenge','Challenges')}${pot?` · zusammen schon ${eur(pot)} an mosaique`:''}${open?` · <span class="neg">${eur(open)} fällig</span>`:''}</p>
-  ${cards}
-  <p style="margin-top:16px"><a class="btn wide" href="#neu">+ Neue Challenge</a></p>
-  <h2>Dein Spendenkonto</h2><div class="card"><p class="num" style="font-size:clamp(44px,12vw,60px);font-weight:800;line-height:.95">${eur(tot)}</p>
+  ${cards||`<div class="card"><p><b>Du hast noch keine Challenge.</b></p><p class="hint" style="margin-top:4px">Deine Challenge fehlt? Öffne die App in dem Browser, in dem du sie angelegt hast${S.mode==='firebase'?', oder melde dich mit deinem gesicherten Zugang an':''}. Eingeladen worden? Öffne den Link, den du bekommen hast.</p></div>`}
+  <p style="margin-top:16px"><a class="btn wide ${list.length?'':'pri'}" href="#neu">${list.length?'+ Neue Challenge':'Challenge anlegen'}</a></p>
+  ${list.length?`<h2>Dein Spendenkonto</h2><div class="card"><p class="num" style="font-size:clamp(44px,12vw,60px);font-weight:800;line-height:.95">${eur(tot)}</p>
   <p class="meta" style="margin-top:8px">${list.length>1?`zusammen aus ${list.length} Challenges · `:''}${'so viel ist noch offen. Mit jedem Fortschritt wird es weniger.'}</p>
-  ${open?`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><p><b class="neg">${eur(open)} fällig</b> <span class="meta">aus abgelaufenen Wochen. Bei betterplace „Eigener Betrag“ wählen und unter „Dein öffentlicher Kommentar“ <b>CSC</b> eintragen.</span></p><p style="margin-top:10px"><a class="btn pri" href="${DONATE}" target="_blank" rel="noopener">Jetzt an mosaique spenden</a></p><p class="hint">„Erledigt“ tippst du in der jeweiligen Challenge.</p></div>`:''}</div>
+  ${open?`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><p><b class="neg">${eur(open)} fällig</b> <span class="meta">aus abgelaufenen Wochen. Bei betterplace „Eigener Betrag“ wählen und unter „Dein öffentlicher Kommentar“ <b>CSC</b> eintragen.</span></p><p style="margin-top:10px"><a class="btn pri" href="${DONATE}" target="_blank" rel="noopener">Jetzt an mosaique spenden</a></p><p class="hint">„Erledigt“ tippst du in der jeweiligen Challenge.</p></div>`:''}</div>`:''}
   ${S.ch.demo||CFG.apiKey?'':'<p style="text-align:center"><button class="ghost sm" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}`;
   {const bd=$('b_demo');if(bd)bd.onclick=startDemo}
+  {const a=$('app');a.insertAdjacentHTML('beforeend',accHTML(list.length?'home':'intro'));bindAcc(a)}
   const app=$('app');
   app.querySelectorAll('[data-go]').forEach(el=>{
     el.onclick=e=>{if(!e.target.closest('button'))location.hash='c-'+el.dataset.go};
@@ -727,11 +760,18 @@ function sub(col,key){
 
 /* ===== Datenbank: Firebase (eigene Website) oder Claude-Artifact ===== */
 async function connectFirebase(){
-  const[{initializeApp},{getAuth,signInAnonymously,onAuthStateChanged},F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
+  const[{initializeApp},{getAuth,signInAnonymously,EmailAuthProvider,linkWithCredential,signInWithEmailAndPassword,sendPasswordResetEmail,connectAuthEmulator},F]=await Promise.all([import(FB+'firebase-app.js'),import(FB+'firebase-auth.js'),import(FB+'firebase-firestore.js')]);
   const app=initializeApp(CFG);
   let fs;try{fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache()})}catch(e){fs=F.getFirestore(app)}
-  const auth=getAuth(app);
-  S.me=await new Promise((res,rej)=>{const off=onAuthStateChanged(auth,u=>{if(u){off();res(u.uid)}});signInAnonymously(auth).catch(rej)});
+  const auth=getAuth(app);auth.languageCode='de';
+  if(window.__CSC_EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(fs,'127.0.0.1',8085)}
+  await auth.authStateReady();
+  if(!auth.currentUser)await signInAnonymously(auth);
+  S.me=auth.currentUser.uid;S.email=auth.currentUser.email||'';
+  S.acc={
+    link:async(m,pw)=>{const r=await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(m,pw));S.email=r.user.email||m},
+    login:async(m,pw)=>{await signInWithEmailAndPassword(auth,m,pw);location.hash='';location.reload()},
+    reset:m=>sendPasswordResetEmail(auth,m)};
   const wrap=d=>({id:d.id,exists:d.exists(),data:()=>d.data()});
   db={collection:c=>({onSnapshot:(next,err)=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},q=>next({docs:q.docs.map(wrap),metadata:{fromCache:q.metadata.fromCache}}),err)}),
       doc:p=>{const r=F.doc(fs,p);return{set:v=>F.setDoc(r,v),delete:()=>F.deleteDoc(r)}}};
@@ -744,7 +784,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798234553';
+const BUILD='1798234731';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}

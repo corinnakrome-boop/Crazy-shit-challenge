@@ -4,35 +4,44 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
     function chOwner(cid) {
-      return get(/databases/$(database)/documents/challenges/$(cid)).data.by == me();
+      return exists(/databases/$(database)/documents/challenges/$(cid))
+        && get(/databases/$(database)/documents/challenges/$(cid)).data.by == me();
     }
+    // Eigener Eintrag: beim Anlegen muss er auf mich laufen, beim Ändern muss er schon mir gehören und mir bleiben
+    function ownCreate(f) { return request.resource.data[f] == me(); }
+    function ownUpdate(f) { return resource.data[f] == me() && request.resource.data[f] == me(); }
 
     // Challenge: nur wer sie angelegt hat, darf sie ändern oder löschen
     match /challenges/{id} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.by == me();
-      allow update, delete: if signedIn() && resource.data.by == me();
+      allow create: if signedIn() && ownCreate('by');
+      allow update: if signedIn() && ownUpdate('by');
+      allow delete: if signedIn() && resource.data.by == me();
     }
-    // Ziele und Einträge: jede Person nur ihre eigenen; beim Löschen der Challenge auch die Erstellerin
+    // Ziele, Einträge, Spenden: jede Person nur ihre eigenen; beim Löschen der Challenge auch die Erstellerin
     match /goals/{id} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.uid == me();
+      allow create: if signedIn() && ownCreate('uid');
+      allow update: if signedIn() && ownUpdate('uid');
       allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
     }
     match /checkins/{id} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.uid == me();
+      allow create: if signedIn() && ownCreate('uid');
+      allow update: if signedIn() && ownUpdate('uid');
       allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
     }
     match /paid/{id} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.uid == me();
+      allow create: if signedIn() && ownCreate('uid');
+      allow update: if signedIn() && ownUpdate('uid');
       allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
     }
-    // Bravo und Anstupsen: nur in eigenem Namen
+    // Bravo und Anstupsen: nur im eigenen Namen
     match /votes/{id} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && request.resource.data.voter == me();
+      allow create: if signedIn() && ownCreate('voter');
+      allow update: if signedIn() && ownUpdate('voter');
       allow delete: if signedIn() && (resource.data.voter == me() || chOwner(resource.data.ch));
     }
     // Spitzname: nur der eigene
