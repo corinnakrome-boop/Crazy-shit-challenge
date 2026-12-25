@@ -104,6 +104,7 @@ th{font-weight:600;color:var(--mute)}
 th:first-child,td:first-child{text-align:start}
 details{margin-top:12px}
 details>summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center;list-style:none;justify-content:space-between}
+details.howbox>summary{min-height:44px}
 details>summary::after{content:'+';font:600 22px Outfit;color:var(--mute)}
 details[open]>summary::after{content:'–'}
 .hint{font-size:14px;color:var(--mute)}
@@ -349,10 +350,18 @@ function renderHome(list){
       <div class="money"><b>${eur(o.left)}</b><span>Spendenkonto${op?` · <span class="neg">${eur(op)} fällig</span>`:''}</span></div></div>
     </article>`;
   }).join('<div style="height:12px"></div>');
-  $('app').innerHTML=introHTML()+`<h2 id="meine" style="margin-top:40px;font-size:clamp(26px,7vw,32px)">Meine Challenges</h2>
+  let tot=0;for(const ch of list)tot+=own(ch,S.me).left;tot=r2(tot);
+  $('app').innerHTML=`<h1 style="font-size:clamp(30px,8vw,44px)">Dieses Jahr ziehst du's durch.</h1>
+  <p class="lead" style="font-size:clamp(17px,4.5vw,20px)">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
+  <details class="card howbox" style="margin-top:18px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}
+  <p class="meta" style="margin-top:16px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></details>
+  <h2 id="meine" style="margin-top:32px;font-size:clamp(24px,6.5vw,30px)">Meine Challenges</h2>
   <p class="meta" style="margin-bottom:18px">${plural(list.length,'Challenge','Challenges')}${pot?` · zusammen schon ${eur(pot)} an mosaique`:''}${open?` · <span class="neg">${eur(open)} fällig</span>`:''}</p>
   ${cards}
-  <p style="margin-top:20px"><a class="btn wide" href="#neu">+ Neue Challenge</a></p>
+  <p style="margin-top:16px"><a class="btn wide" href="#neu">+ Neue Challenge</a></p>
+  <h2>Dein Spendenkonto</h2><div class="card"><p class="num" style="font-size:clamp(44px,12vw,60px);font-weight:800;line-height:.95">${eur(tot)}</p>
+  <p class="meta" style="margin-top:8px">${list.length>1?`zusammen aus ${list.length} Challenges · `:''}${'so viel ist noch offen. Mit jedem Fortschritt wird es weniger.'}</p>
+  ${open?`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)"><p><b class="neg">${eur(open)} fällig</b> <span class="meta">aus abgelaufenen Wochen. Bei betterplace „Eigener Betrag“ wählen und unter „Dein öffentlicher Kommentar“ <b>CSC</b> eintragen.</span></p><p style="margin-top:10px"><a class="btn pri" href="${DONATE}" target="_blank" rel="noopener">Jetzt an mosaique spenden</a></p><p class="hint">„Erledigt“ tippst du in der jeweiligen Challenge.</p></div>`:''}</div>
   ${S.ch.demo||CFG.apiKey?'':'<p style="text-align:center"><button class="ghost sm" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}`;
   {const bd=$('b_demo');if(bd)bd.onclick=startDemo}
   const app=$('app');
