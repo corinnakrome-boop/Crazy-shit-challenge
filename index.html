@@ -510,7 +510,7 @@ function renderCh(ch){
       return `<div style="grid-template-columns:42px minmax(0,1fr)">${av(u,'lg')}<div><div class="row sb"><b data-uid="${esc(u)}">${esc(name(u))}</b>${sh&&mine.length&&live?(r2(sh.week)<0.01?'<span class="meta pos">kostet dich nichts</span>':`<span class="meta">kostet dich diese Woche ${eur(sh.week)}</span>`):''}</div>${lines}</div></div>`;
     }).join('');
     people=`<h2>Deine Mitspieler</h2><div class="card">${rows?`<div class="people">${rows}</div>`:'<p class="meta">Noch niemand dabei.</p>'}
-    <div style="margin-top:${rows?18:10}px;padding-top:${rows?16:0}px;${rows?'border-top:1px solid var(--line)':''}"><p class="meta">Wer den Link öffnet, kann mitmachen.</p><button class="pri" id="b_share" style="margin-top:8px">Einladungslink kopieren</button>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div></div>`;
+    <div style="margin-top:${rows?18:10}px;padding-top:${rows?16:0}px;${rows?'border-top:1px solid var(--line)':''}"><button class="ghost sm" id="b_share">+ Freunde einladen (Link kopieren)</button><p class="hint" style="margin-top:2px">Wer den Link öffnet, kann mitmachen.${!others.length?' Ohne Mitspieler zahlt niemand für dich.':''}</p>${S.mode==='claude'&&!ch.demo?'<p class="hint" style="margin-top:8px">In dieser Vorschau können nur Leute mitmachen, die Zugang zu deinem Claude-Konto haben. Für alle Freunde braucht die App noch ihre eigene Website.</p>':''}</div></div>`;
   }
 
   const shown=Math.max(0,Math.min(cur,ch.count-1));
@@ -523,7 +523,7 @@ function renderCh(ch){
   const startInvite=!solo&&mine.length&&!others.length;
   $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>
   <h1 style="font-size:clamp(30px,8vw,40px)">${esc(ch.name)}</h1><p class="meta" style="margin-bottom:22px">${esc(head)} · ${solo?'allein':players.length?plural(players.length,'Person','Leute'):'noch niemand dabei'}</p>
-  ${startInvite?`<div class="card" style="margin-bottom:12px"><h3>Lade deine Freunde ein</h3><p class="hint">Ohne Mitspieler zahlt niemand für dich. Schick den Link rum, wer ihn öffnet, kann mitmachen.</p><button class="pri" id="b_share2" style="margin-top:10px">Einladungslink kopieren</button></div>`:''}
+  ${mine.length?`<details class="card howbox" style="margin-bottom:12px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}</details>`:''}
   ${me}${rankCard(ch)}${acct}${people}
   <div style="height:28px"></div>${hist}
   <details class="card"><summary>Regeln und Einstellungen</summary>
