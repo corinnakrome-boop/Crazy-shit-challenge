@@ -291,15 +291,18 @@ function renderName(){
   $('fname').onsubmit=async e=>{e.preventDefault();const n=$('u_name').value.trim();if(!n)return;$('u_name').blur();const pid=safe(S.me),p={uid:S.me,nick:n};S.players[pid]=p;await w(()=>D('players/'+pid).set(p));render()};
 }
 
-function introHTML(){
-  return `<h1>Dieses Jahr ziehst du's durch.</h1>
-  <p class="lead">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
-  <ol class="steps">
+function stepsHTML(){
+  return `<ol class="steps">
   <li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche, 4 Wochen lang. Es geht darum, dich selbst gut einzuschätzen und zu schaffen, was du dir vornimmst. Nicht darum, möglichst viel zu machen.</span></li>
   <li><span><b>Lade deine Freunde ein.</b>Jeder macht mit seinen eigenen Zielen (maximal ${MAXGOALS}) mit.</span></li>
   <li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit 8 €. Mit jeder Liegestütze, Seite oder Minute wird es weniger. Schaffst du dein Ziel jede Woche, steht es am Ende auf 0 €.</span></li>
   <li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen deine Freunde</strong> den Rest für dich. Schaffen sie ihres nicht, <strong style="color:var(--ink)">zahlst du</strong> für sie mit. Das Geld geht an mosaique.</span></li>
-  </ol>
+  </ol>`;
+}
+function introHTML(){
+  return `<h1>Dieses Jahr ziehst du's durch.</h1>
+  <p class="lead">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
+  ${stepsHTML()}
   <div class="card" style="margin-top:32px"><div class="acct"><div><p class="meta">Dein Spendenkonto zum Start</p><p class="num">8 €</p></div><span class="pill">4 Wochen</span></div>
   <div class="bar" style="margin-top:14px;height:10px"><span style="width:100%"></span></div>
   <p class="meta" style="margin-top:10px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></div>
@@ -513,8 +516,9 @@ function renderCh(ch){
   ${me}${rankCard(ch)}${acct}${people}
   <div style="height:28px"></div>${hist}
   <details class="card"><summary>Regeln und Einstellungen</summary>
-  <p class="hint">Jede Woche zählt pro Ziel: ganz erreicht gibt +1, verfehlt −1. Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*ch.count)} und sinkt anteilig mit jedem Fortschritt. Was du über dein Wochenziel hinaus schaffst, wird auf die nächsten Wochen angerechnet (nicht auf verpasste Wochen). Hast du mehrere Ziele (bis zu ${MAXGOALS}), verteilt es sich gleichmäßig darauf. ${solo?'Was übrig bleibt, spendest du an mosaique.':'Was am Ende einer Woche übrig bleibt, zahlen die anderen an mosaique, gleichmäßig geteilt. Und du für sie. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.'} Gespielt wird auf Vertrauen.</p>
-  ${EXTRAS.joker?'<p class="hint"><b>Joker:</b> Pro Ziel einmal eine Woche aussetzen, ohne Minus und ohne Spende.</p>':''}
+  ${stepsHTML().replace('margin:28px','margin:12px')}
+  <p class="hint" style="margin-top:18px">Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*ch.count)} und sinkt anteilig mit jedem Fortschritt. Was du über dein Wochenziel hinaus schaffst, wird auf die nächsten Wochen angerechnet (nicht auf verpasste Wochen). Hast du mehrere Ziele (bis zu ${MAXGOALS}), verteilt es sich gleichmäßig darauf. ${solo?'Was übrig bleibt, spendest du an mosaique.':'Was am Ende einer Woche übrig bleibt, zahlen die anderen an mosaique, gleichmäßig geteilt. Und du für sie. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.'} Gespielt wird auf Vertrauen.</p>
+  ${EXTRAS.joker?'<p class="hint"><b>Joker:</b> Pro Ziel einmal eine Woche aussetzen, ohne Spende.</p>':''}
   <label for="s_nick">Dein Anzeigename</label><form id="fnick" class="row"><input id="s_nick" maxlength="30" value="${esc(S.players[safe(S.me||'')]?.nick||'')}" placeholder="${esc(S.names[S.me]||'Name')}" style="flex:1 1 10em"><button type="submit">Speichern</button></form>
   </details>
   ${delBox(ch,mine,players,solo)}`;
