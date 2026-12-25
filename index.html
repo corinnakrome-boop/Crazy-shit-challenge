@@ -524,7 +524,7 @@ function renderCh(ch){
   $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>
   <h1 style="font-size:clamp(30px,8vw,40px)">${esc(ch.name)}</h1><p class="meta" style="margin-bottom:22px">${esc(head)} · ${solo?'allein':players.length?plural(players.length,'Person','Leute'):'noch niemand dabei'}</p>
   ${mine.length?`<details class="card howbox" style="margin-bottom:12px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}</details>`:''}
-  ${me}${rankCard(ch)}${acct}${people}
+  ${me}${rankCard(ch)}${people}${acct}
   <div style="height:28px"></div>${hist}
   <details class="card"><summary>Regeln und Einstellungen</summary>
   ${stepsHTML().replace('margin:28px','margin:12px')}
@@ -681,6 +681,9 @@ async function connectClaude(){
   if(user){try{S.me=await user.id()}catch(e){}}
   S.mode='claude';
 }
+/* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
+const BUILD='1798233410';
+if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
   catch(e){console.error(e);db=null}
