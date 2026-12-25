@@ -7,7 +7,10 @@
 <meta name="theme-color" content="#e6f1fc">
 <title>CSC – Crazy Shit Challenge</title>
 <meta name="claude:search" content="Ein Spiel für Vorsätze in Sport, Meditation, Lesen und mehr: Man startet mit Freunden eine vierwöchige Challenge, jede Person setzt sich ein eigenes Wochenziel und senkt ein Spendenkonto von 8 € mit jedem Fortschritt. Was jemand nicht schafft, zahlen die anderen als Spende. Cleanes pastellblaues Design mit Karten pro Challenge, Fortschrittsbalken, Anstupsen und Bravo, ähnlich einem Habit-Tracker oder einer Wette unter Freunden.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%232f6fe4'/%3E%3Cpath d='M17 33l10 10 20-22' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='49' cy='47' r='7' fill='%23ff7a6b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Cdefs%3E%3ClinearGradient id="fb" x1="0" y1="0" x2="0" y2="1"%3E%3Cstop offset="0" stop-color="%23dcebff"/%3E%3Cstop offset="1" stop-color="%23b9d5ff"/%3E%3C/linearGradient%3E%3ClinearGradient id="fc" x1="0" y1="0" x2="1" y2="1"%3E%3Cstop offset="0" stop-color="%23ff9a85"/%3E%3Cstop offset="1" stop-color="%23ff6b57"/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width="100" height="100" rx="24" fill="url%28%23fb%29"/%3E%3Ccircle cx="50" cy="50" r="27" fill="none" stroke="%23fff" stroke-width="10"/%3E%3Ccircle cx="50" cy="50" r="27" fill="none" stroke="%232f6fe4" stroke-width="10" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate%28-90 50 50%29"/%3E%3Cpath d="M40 51l7 7 14-15" fill="none" stroke="%232f6fe4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/%3E%3Ccircle cx="23.6" cy="43" r="7.5" fill="url%28%23fc%29" stroke="%23fff" stroke-width="2.5"/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="CSC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -145,7 +148,7 @@ details[open]>summary::after{content:'–'}
 <body>
 <main>
 <div class="top"><a href="#" aria-label="Zur Startseite">
-<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2f6fe4"/><path d="M17 33l10 10 20-22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="49" cy="47" r="7" fill="#ff7a6b"/></svg>
+<svg class="logo" aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="lgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcebff"/><stop offset="1" stop-color="#b9d5ff"/></linearGradient><linearGradient id="lgc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a85"/><stop offset="1" stop-color="#ff6b57"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="url(#lgb)"/><circle cx="50" cy="50" r="27" fill="none" stroke="#fff" stroke-width="10"/><circle cx="50" cy="50" r="27" fill="none" stroke="#2f6fe4" stroke-width="10" stroke-linecap="round" stroke-dasharray="127 170" transform="rotate(-90 50 50)"/><path d="M40 51l7 7 14-15" fill="none" stroke="#2f6fe4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.6" cy="43" r="7.5" fill="url(#lgc)" stroke="#fff" stroke-width="2.5"/></svg>
 <span class="brand">CSC<small>Crazy Shit Challenge</small></span></a><a class="link" href="#so-gehts" id="howlink">So geht's</a></div>
 <div id="msg"></div><div id="how" class="sheet" hidden role="dialog" aria-modal="true" aria-label="So geht's"></div>
 <div id="app"><p class="meta">Lade …</p></div>
@@ -784,7 +787,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798234731';
+const BUILD='1798236042';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
