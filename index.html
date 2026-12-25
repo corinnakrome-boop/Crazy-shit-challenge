@@ -110,6 +110,9 @@ details[open]>summary::after{content:'–'}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{background:var(--soft);border:1.5px solid transparent}
 .chips button.on{background:var(--card);border-color:var(--pri);color:var(--pri)}
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+.sheet .in{max-width:720px;margin:0 auto;padding:12px 20px 60px}
+.sheet .bar-top{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0 14px;z-index:1}
 .pickrow{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;align-items:end;padding:14px 0;border-top:1px solid var(--line)}
 .pickrow:first-child{border-top:0}
 .pokes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -122,7 +125,7 @@ details[open]>summary::after{content:'–'}
 <div class="top"><a href="#" aria-label="Zur Startseite">
 <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#2f6fe4"/><path d="M17 33l10 10 20-22" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="49" cy="47" r="7" fill="#ff7a6b"/></svg>
 <span class="brand">CSC<small>Crazy Shit Challenge</small></span></a><a class="link" href="#so-gehts" id="howlink">So geht's</a></div>
-<div id="msg"></div>
+<div id="msg"></div><div id="how" class="sheet" hidden role="dialog" aria-modal="true" aria-label="So geht's"></div>
 <div id="app"><p class="meta">Lade …</p></div>
 </main>
 <script>
@@ -272,7 +275,7 @@ function render(){
   if(S.mode==='firebase'&&S.me&&S.plLoaded&&!S.players[safe(S.me)]?.nick){renderName();return}
   const h=location.hash.slice(1);
   const mine=Object.values(S.ch).filter(ch=>myGoals(ch.id).length);
-  $('howlink').style.visibility=(h==='so-gehts'||!h)?'hidden':'visible';
+  $('howlink').style.visibility=h==='so-gehts'?'hidden':'visible';
   if(h.startsWith('c-')){if(S.ch[h.slice(2)])renderCh(S.ch[h.slice(2)]);else $('app').innerHTML=S.loaded>=2?'<div class="card">Diese Challenge gibt es nicht (mehr).</div>':'<p class="meta">Lade …</p>'}
   else if(h==='neu')renderNew();
   else if(h==='so-gehts'||!mine.length)renderIntro(mine.length>0);
@@ -302,6 +305,19 @@ function introHTML(){
   <p class="meta" style="margin-top:10px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></div>
 `;
 }
+function openHow(){
+  const h=location.hash.slice(1),back=h.startsWith('c-')?'Zurück zur Challenge':'Zurück';
+  const el=$('how');
+  el.innerHTML=`<div class="in"><div class="bar-top"><button class="ghost" data-howclose="1">‹ ${back}</button></div>${introHTML()}<p style="margin-top:28px"><button class="pri wide" data-howclose="1">${back}</button></p></div>`;
+  el.hidden=false;el.scrollTop=0;document.body.style.overflow='hidden';
+  history.pushState({how:1},'');
+  el.querySelectorAll('[data-howclose]').forEach(b=>b.onclick=()=>history.back());
+  el.querySelector('[data-howclose]').focus();
+}
+function closeHow(){const el=$('how');if(el.hidden)return;el.hidden=true;el.innerHTML='';document.body.style.overflow=''}
+addEventListener('popstate',()=>closeHow());
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('how').hidden)history.back()});
+$('howlink').onclick=e=>{e.preventDefault();openHow()};
 function renderIntro(member){
   $('app').innerHTML=introHTML()+`
   <p style="margin-top:24px"><a class="btn pri wide" href="#neu">Challenge starten</a></p>
