@@ -305,9 +305,9 @@ function introHTML(){
 function renderIntro(member){
   $('app').innerHTML=introHTML()+`
   <p style="margin-top:24px"><a class="btn pri wide" href="#neu">Challenge starten</a></p>
-  <p style="text-align:center;margin-top:4px"><button class="ghost" id="b_demo">Beispiel mit Freunden ansehen</button></p>
+  ${CFG.apiKey?'':'<p style="text-align:center;margin-top:4px"><button class="ghost" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}
   ${member?'<p style="text-align:center"><a class="link" href="#">Zu meinen Challenges</a></p>':'<p class="meta" style="text-align:center;margin-top:12px">Eingeladen worden? Öffne einfach den Link, den du bekommen hast.</p>'}`;
-  $('b_demo').onclick=()=>S.me?startDemo():msg('Einen Moment, die App verbindet sich noch.');
+  {const bd=$('b_demo');if(bd)bd.onclick=()=>S.me?startDemo():msg('Einen Moment, die App verbindet sich noch.')};
 }
 
 function renderHome(list){
@@ -334,7 +334,7 @@ function renderHome(list){
   <p class="meta" style="margin-bottom:18px">${plural(list.length,'Challenge','Challenges')}${pot?` · zusammen schon ${eur(pot)} an mosaique`:''}${open?` · <span class="neg">${eur(open)} fällig</span>`:''}</p>
   ${cards}
   <p style="margin-top:20px"><a class="btn wide" href="#neu">+ Neue Challenge</a></p>
-  ${S.ch.demo?'':'<p style="text-align:center"><button class="ghost sm" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}`;
+  ${S.ch.demo||CFG.apiKey?'':'<p style="text-align:center"><button class="ghost sm" id="b_demo">Beispiel mit Freunden ansehen</button></p>'}`;
   {const bd=$('b_demo');if(bd)bd.onclick=startDemo}
   const app=$('app');
   app.querySelectorAll('[data-go]').forEach(el=>{
