@@ -132,6 +132,7 @@ details.howbox>summary{min-height:44px}
 details>summary::after{content:'+';font:600 22px Outfit;color:var(--mute)}
 details[open]>summary::after{content:'–'}
 .hint{font-size:14px;color:var(--mute)}
+.lock-note{font-size:14px;color:var(--ink);background:#fff7e6;border:1px solid #f6dfae;border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{background:var(--soft);border:1.5px solid transparent}
 .chips button.on{background:var(--card);border-color:var(--pri);color:var(--pri)}
@@ -478,13 +479,13 @@ function pickerForm(slots,first,edit){
 function goalForm(ch,g,started,first){
   const raise=!!(g&&started),ck=hasClock(g),mx=isDays(g)?'max="7"':'';
   return `<form id="fgoal" data-gid="${g?esc(g.id):''}">
-  ${raise?'<p class="hint">Nach dem Start kannst du ein Ziel nur noch erhöhen. Es gilt ab nächster Woche.</p>':first?'<p class="hint">Nimm, was du auch in einer vollen Woche schaffst. Lieber etwas weniger und durchziehen.</p>':'<p class="hint">Dein Spendenkonto bleibt bei 8 € und verteilt sich auf deine Ziele.</p>'}
+  ${raise?'<p class="hint">Dein Ziel ist eingelockt. Du kannst nur noch die fehlende Uhrzeit nachtragen.</p>':first?'<p class="hint">Nimm, was du auch in einer vollen Woche schaffst. Lieber etwas weniger und durchziehen.</p>':'<p class="hint">Dein Spendenkonto bleibt bei 8 € und verteilt sich auf deine Ziele.</p>'}
   <div class="grid2"><div><label for="g_area">Bereich</label><select id="g_area" ${raise?'disabled':''}>${AREAS.map(a=>`<option ${g&&g.area===a?'selected':''}>${a}</option>`).join('')}</select></div>
   <div><label for="g_what">Was?</label><input id="g_what" maxlength="40" required value="${esc(g?g.what:'')}" placeholder="z. B. Liegestütze" ${raise?'disabled':''}></div>
-  <div><label for="g_target">Wie viel pro Woche?</label><input id="g_target" type="number" inputmode="numeric" min="${raise&&!ck?g.target+1:raise?g.target:1}" ${mx} step="1" required value="${g?(raise&&!ck&&!(isDays(g)&&g.target>=7)?g.target+1:g.target):''}" placeholder="z. B. 50"></div>
+  <div><label for="g_target">Wie viel pro Woche?</label><input id="g_target" type="number" inputmode="numeric" min="1" ${mx} step="1" required value="${g?g.target:''}" placeholder="z. B. 50" ${raise?'disabled':''}></div>
   ${ck?`<div><label for="g_clock">${g.what==='Früh ins Bett'?'Vor':'Bis'} Uhrzeit</label><input id="g_clock" type="time" required value="${esc(g.clock||(g.what==='Früh ins Bett'?'23:00':'07:00'))}"></div>`:''}
   <div><label for="g_unit">Einheit</label><input id="g_unit" maxlength="20" value="${esc(g?g.unit:'')}" placeholder="Stück, Minuten, Seiten" ${raise?'disabled':''}></div></div>
-  <div class="row" style="margin-top:20px"><button class="pri" type="submit" style="flex:1">${g?(raise?'Ziel erhöhen':'Ziel speichern'):first?'Ich bin dabei':'Ziel hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div>
+  <div class="row" style="margin-top:20px"><button class="pri" type="submit" style="flex:1">${g?(raise?'Uhrzeit speichern':'Ziel speichern'):first?'Ich bin dabei':'Ziel hinzufügen'}</button>${first?'':'<button type="button" id="g_cancel">Abbrechen</button>'}</div>
   ${g&&!started?'<p style="margin-top:10px"><button type="button" class="ghost sm" id="g_del">Ziel entfernen</button></p>':''}</form>`;
 }
 
@@ -502,7 +503,7 @@ function goalCard(ch,g,cur,pi,many){
     <form class="row fadd" data-gid="${gid}" style="margin-top:8px"><input type="number" inputmode="decimal" step="any" placeholder="Andere Menge" aria-label="Andere Menge für ${esc(g.what)}" style="flex:1 1 8em"><button type="submit">Eintragen</button></form>
     <input class="fnote" data-gid="${gid}" maxlength="140" value="${esc(e.c?e.c.note:'')}" placeholder="Notiz für die anderen (optional)" aria-label="Notiz" style="margin-top:8px">
     ${pokes.length||bravos.length?`<div class="msgs">${bravos.length?`<div class="m"><b>Bravo</b> von ${bravos.map(u=>`<span data-uid="${esc(u)}">${esc(name(u))}</span>`).join(', ')}!</div>`:''}${pokes.map(v=>`<div class="m"><b data-uid="${esc(v.voter)}">${esc(name(v.voter))}</b>: „${esc(v.text||'Los!')}“</div>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:14px">${EXTRAS.joker&&(!e.ok||jh)&&(ju<ja||jh)?`<button class="ghost sm" data-joker="${gid}">${jh?'Joker zurücknehmen':`Joker setzen (${ja-ju} übrig)`}</button>`:''}<button class="ghost sm" data-edit="${gid}">${hasClock(g)?'Ziel ändern':'Ziel erhöhen'}</button>${many?`<button class="ghost sm danger" data-delgoal="${gid}">Ziel löschen</button>`:''}</div>${delGoal===g.id?`<div class="msgs"><div class="m"><b>„${esc(g.what)}“ wirklich löschen?</b> Alle Einträge zu diesem Ziel sind dann weg.<div class="row" style="margin-top:10px"><button class="sm dfill" data-delgoalok="${gid}">Ja, löschen</button><button class="sm" data-delno="1">Abbrechen</button></div></div></div>`:''}</div>`;
+    <div class="row" style="margin-top:14px">${EXTRAS.joker&&(!e.ok||jh)&&(ju<ja||jh)?`<button class="ghost sm" data-joker="${gid}">${jh?'Joker zurücknehmen':`Joker setzen (${ja-ju} übrig)`}</button>`:''}${hasClock(g)&&!g.clock?`<button class="ghost sm" data-edit="${gid}">Uhrzeit nachtragen</button>`:''}<span class="meta" style="margin-left:auto" title="Ab dem Start sind die Ziele fest">🔒 Eingelockt</span></div>${delGoal===g.id?`<div class="msgs"><div class="m"><b>„${esc(g.what)}“ wirklich löschen?</b> Alle Einträge zu diesem Ziel sind dann weg.<div class="row" style="margin-top:10px"><button class="sm dfill" data-delgoalok="${gid}">Ja, löschen</button><button class="sm" data-delno="1">Abbrechen</button></div></div></div>`:''}</div>`;
 }
 
 function delBox(ch,mine,players,solo){
@@ -535,20 +536,20 @@ function renderCh(ch){
   const[ra,rb]=range(ch,pi);
   const head=!started?`Startet am ${fmt(ch.start)}`:ended?'Beendet':`Woche ${cur+1} von ${ch.count} · ${fmt(ra)}–${fmt(rb)}`;
   const mine=myGoals(ch.id),players=playersOf(ch.id),others=players.filter(u=>u!==S.me);
-  const canAdd=!ended&&mine.length&&mine.length<MAXGOALS&&!solo||(!ended&&solo&&mine.length&&mine.length<MAXGOALS);
+  const canAdd=!started&&mine.length&&mine.length<MAXGOALS;
 
   // Mein Bereich
   let me='';
   if(!S.me)me='<div class="card">Verbinde …</div>';
   else if(!mine.length){
     me=solo&&players.length?'<div class="card">Das ist eine Solo-Challenge.</div>':ended?'<div class="card">Diese Challenge ist vorbei.</div>':
-      `${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}</div>`;
+      `${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}${started?'<p class="hint" style="margin-top:10px">🔒 Die Challenge läuft schon. Deine Ziele sind ab dem Beitreten eingelockt, wähl sie also gut.</p>':''}</div>`;
   } else {
     const ed=editing&&editing!=='new'&&editing!=='pick'?S.goals[editing]:null;
-    const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Ziel erhöhen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
+    const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Uhrzeit nachtragen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
       :live?goalCard(ch,g,cur,pi,mine.length>1)
-      :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${esc(goalLabel(g))} pro Woche</h3>${!started?`<p class="hint">Eintragen geht ab dem ${fmt(ch.start)}.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
-    me=parts.join('<div style="height:12px"></div>');
+      :`<div class="card"><p class="meta">Dein Ziel</p><h3 style="margin-top:4px">${esc(goalLabel(g))} pro Woche</h3>${!started?`<p class="hint">Änderbar bis zum Start am ${fmt(ch.start)}. Danach ist dein Ziel eingelockt.</p><button class="ghost sm" data-edit="${esc(g.id)}" style="margin-top:6px">Ziel ändern</button>`:''}</div>`);
+    me=(!started?`<p class="lock-note">🔓 Bis zum Start am ${fmt(ch.start)} kannst du deine Ziele ändern. Danach sind sie eingelockt.</p>`:'')+parts.join('<div style="height:12px"></div>');
     if(editing==='pick')me=`<div class="card"><h3>Ziele auswählen</h3>${pickerForm(MAXGOALS,false,true)}</div>`;
     if(editing==='new')me+=`<div style="height:12px"></div><div class="card"><h3>Weitere Ziele</h3>${pickerForm(MAXGOALS-mine.length,false)}</div>`;
     const bar=[];
@@ -607,6 +608,7 @@ function renderCh(ch){
   <details class="card"><summary>Regeln und Einstellungen</summary>
   ${stepsHTML().replace('margin:28px','margin:12px')}
   <p class="hint" style="margin-top:18px">Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*ch.count)} und sinkt anteilig mit jedem Fortschritt. Was du über dein Wochenziel hinaus schaffst, wird auf die nächsten Wochen angerechnet (nicht auf verpasste Wochen). Hast du mehrere Ziele (bis zu ${MAXGOALS}), verteilt es sich gleichmäßig darauf. ${solo?'Was übrig bleibt, spendest du an mosaique.':'Was am Ende einer Woche übrig bleibt, zahlen die anderen an mosaique, gleichmäßig geteilt. Und du für sie. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.'} Gespielt wird auf Vertrauen.</p>
+  <p class="hint"><b>Eingelockt:</b> Bis zum Start kannst du deine Ziele frei ändern, austauschen oder löschen. Ab dem Start sind sie fest: nicht mehr ändern, erhöhen, löschen oder dazunehmen. Wer später einsteigt, legt seine Ziele beim Beitreten fest. Eintragen und Joker gehen natürlich weiter.</p>
   ${EXTRAS.joker?'<p class="hint"><b>Joker:</b> Pro Ziel einmal eine Woche aussetzen, ohne Spende.</p>':''}
   ${ch.by===S.me&&!ch.demo?`<form id="fch" style="margin:6px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)"><b>Challenge ändern</b><label for="c_name">Name</label><input id="c_name" maxlength="50" required value="${esc(ch.name)}"><label for="c_start">Start</label><input id="c_start" type="date" required value="${esc(ch.start)}" ${started?'disabled':''}>${started?'<p class="hint">Das Startdatum lässt sich nach dem Start nicht mehr ändern, sonst verschieben sich Wochen und Beträge.</p>':''}<button type="submit" style="margin-top:12px">Änderungen speichern</button></form>`:''}
   <label for="s_nick">Dein Anzeigename</label><form id="fnick" class="row"><input id="s_nick" maxlength="30" value="${esc(S.players[safe(S.me||'')]?.nick||'')}" placeholder="${esc(S.names[S.me]||'Name')}" style="flex:1 1 10em"><button type="submit">Speichern</button></form>
@@ -624,16 +626,13 @@ function bindCh(ch,mine,cur,pi){
   const fg=$('fgoal');
   if(fg)fg.onsubmit=async e=>{
     e.preventDefault();
-    const started=cur>=0,t=Math.floor(+$('g_target').value),old=fg.dataset.gid?S.goals[fg.dataset.gid]:null;
+    const started=cur>=0,old=fg.dataset.gid?S.goals[fg.dataset.gid]:null,t=old&&started?old.target:Math.floor(+$('g_target').value);
     if(!(t>0))return;
     let g;
     if(old&&started){
-      const ck=$('g_clock')?$('g_clock').value:old.clock;
-      if(isDays(old)&&t>7)return msg('Höchstens 7 '+old.unit+' pro Woche.');
-      if(t<old.target||(t===old.target&&ck===old.clock))return;
-      g={...old,target:t};if(ck)g.clock=ck;if(t>old.target)g.raisedAt=Date.now();
-      const cid=old.id+'~'+pi;
-      if(!S.checks[cid]&&cur<ch.count){const c={id:cid,goal:old.id,ch:ch.id,uid:S.me,period:pi,progress:0,target:old.target,note:'',at:Date.now()};if(await w(()=>D('checkins/'+cid).set(c)))S.checks[cid]=c}
+      const ck=$('g_clock')?$('g_clock').value:'';
+      if(!(hasClock(old)&&!old.clock&&ck))return;
+      g={...old,clock:ck};
     } else {
       if(!old&&myGoals(ch.id).length>=MAXGOALS)return;
       const id=old?old.id:ch.id+'~'+safe(S.me)+(myGoals(ch.id).length?'~'+rnd():'');
@@ -726,7 +725,8 @@ function bindCh(ch,mine,cur,pi){
   app.querySelectorAll('[data-delgoal]').forEach(b=>b.onclick=()=>{delGoal=b.dataset.delgoal;render()});
   app.querySelectorAll('[data-delno]').forEach(b=>b.onclick=()=>{delGoal=null;render()});
   app.querySelectorAll('[data-delgoalok]').forEach(b=>b.onclick=async()=>{
-    const gid=b.dataset.delgoalok;
+    const gid=b.dataset.delgoalok,gg=S.goals[gid];
+    if(gg&&S.ch[gg.ch]&&status(S.ch[gg.ch]).started){delGoal=null;render();return}
     for(const[id,x]of Object.entries(S.checks))if(x&&x.goal===gid){if(await w(()=>D('checkins/'+id).delete()))delete S.checks[id]}
     if(await w(()=>D('goals/'+gid).delete()))delete S.goals[gid];
     delGoal=null;render();
@@ -787,7 +787,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798236042';
+const BUILD='1798236635';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
