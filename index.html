@@ -784,7 +784,7 @@ async function resolveNames(){
 function sub(col,key){
   const t=setTimeout(()=>{if(col!=='links'&&!S.loaded)$('app').innerHTML='<p class="meta">Die Daten sind gerade nicht erreichbar. Einen Moment …</p>'},10000);
   db.collection(col).onSnapshot(snap=>{
-    const m={};snap.docs.forEach(d=>{if(d.exists){const v=d.data();m[d.id]={...v,id:v.id||d.id}}});
+    const m={};snap.docs.forEach(d=>{if(d.exists){const v=d.data();m[d.id]={...v,id:v.id||d.id};if(col==='goals'&&typeof v.what==='string'&&!/tag|abend/i.test(v.unit||''))m[d.id].what=v.what.replace(/\s+täglich\b/i,'').trim()}});
     S[key]={...m,...DEMO[key]};
     if(col==='links'&&S.uid){const l=S.links[S.uid];if(l&&l.old&&S.me!==l.old){S.me=l.old;msg('Bestätigt! Du spielst wieder als '+name(l.old)+'.')}}if(!snap.metadata.fromCache){clearTimeout(t);S.loaded++;if(col==='players')S.plLoaded=true}
     render();
@@ -818,7 +818,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798801485';
+const BUILD='1798801564';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
