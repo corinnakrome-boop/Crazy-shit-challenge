@@ -608,6 +608,8 @@ function renderCh(ch){
         return `<div class="tg"><div class="gr"><span class="gl"><b>${esc(goalLabel(g))}</b>${live?` <span class="meta">· ${e.prog} geschafft${e.r==='joker'?' · Joker':''}${e.r==='ahead'?' · vorgearbeitet':''}</span>`:' <span class="meta">pro Woche</span>'}</span>${act}${disp?`<b class="gp ${e.ok?'pos':''}">${pct} %</b>`:''}</div>
           ${disp?`<div class="bar ${e.ok?'ok':''}"><span style="width:${pct}%"></span></div>`:''}
           ${e.c&&e.c.note&&live?`<p class="note">„${esc(e.c.note)}“</p>`:''}
+          ${live&&EXTRAS.poke?votesOn('poke',bid).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,3).map(v=>`<p class="note"><b>${v.voter===S.me?'Du':esc(name(v.voter))}</b> an ${isMe?'dich':esc(name(u))}: „${esc(v.text||'Los!')}“</p>`).join(''):''}
+          ${live&&EXTRAS.bravo&&nb?`<p class="note">Bravo von ${votesOn('bravo',bid).map(v=>v.voter===S.me?'dir':esc(name(v.voter))).join(', ')}</p>`:''}
           ${act?`<div id="pk-${esc(bid)}"></div>`:''}</div>`}).join('');
       const cost=sh&&mine.length&&live?(r2(sh.week)<0.01?'<span class="meta pos">kostet dich nichts</span>':`<span class="meta">kostet dich diese Woche ${eur(sh.week)}</span>`):'';
       return `<div class="tp ${isMe?'me':''}"><div class="th"><span class="pl">${r.place?r.place+'.':''}</span>${av(u)}<span class="nm"><b${isMe?'':` data-uid="${esc(u)}"`}>${isMe?'Du':esc(name(u))}</b>${cost}</span>${r.avg!=null?`<b class="tot">${r.avg} %</b>`:''}</div>${lines}</div>`;
@@ -818,7 +820,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798801564';
+const BUILD='1798801728';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
