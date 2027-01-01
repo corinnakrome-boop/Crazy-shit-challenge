@@ -327,9 +327,12 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render
 addEventListener('hashchange',e=>{editing=null;pickGoal={};delGoal=null;delCh=false;pick.clear();pickVals={};showPrev=false;render();const m=$('meine');if(m&&!location.hash.slice(1)&&/#c-/.test(e.oldURL||''))m.scrollIntoView();else scrollTo(0,0)});
 
 function renderName(){
-  $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig. Du warst schon dabei? Gib deinen Namen ein, in der Challenge findest du dich dann wieder.</p>
+  const h=location.hash.slice(1),ch=h.startsWith('c-')?S.ch[h.slice(2)]:null;
+  const known=ch&&!isSolo(ch)?claimHTML(ch,playersOf(ch.id).filter(u=>u!==S.me)):'';
+  const back=known||`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><h3>Du warst schon mal hier?</h3><p class="hint" style="margin-top:4px">Dann musst du dich nicht neu anmelden. Öffne den Einladungslink zu deiner Challenge und tipp dort auf deinen Namen.</p></div>`;
+  $('app').innerHTML=`${back}<div class="card"><h3>Du bist neu? Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig.</p>
   <form id="fname"><input id="u_name" maxlength="30" required placeholder="Dein Name" style="margin-top:14px"><button class="pri wide" type="submit" style="margin-top:12px">Los geht's</button></form></div>
-  <p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Ich spiele schon mit: anmelden</button></p>`;bindAcc($('app'));
+  ${known?'':'<p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Zugang mit E-Mail gesichert? Anmelden</button></p>'}`;bindAcc($('app'));
   $('fname').onsubmit=async e=>{e.preventDefault();const n=$('u_name').value.trim();if(!n)return;$('u_name').blur();const pid=safe(S.me),p={uid:S.me,nick:n};S.players[pid]=p;await w(()=>D('players/'+pid).set(p));render()};
 }
 
@@ -538,7 +541,7 @@ function claimHTML(ch,others){
   if(cl&&lk&&lk.rejected&&lk.ch===ch.id)return`<div class="card" style="margin-bottom:12px"><p><b>${esc(owner)} hat nicht bestätigt</b>, dass du ${esc(name(cl.old))} bist.</p><p class="row" style="margin-top:10px"><button class="ghost sm" data-claimx="1">Anfrage zurücknehmen</button></p></div>`;
   if(cl)return`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><p><b>Fast geschafft!</b> ${esc(owner)} muss noch bestätigen, dass du ${esc(name(cl.old))} bist. Sag am besten kurz Bescheid. Danach bist du automatisch wieder drin, samt deinen Zielen.</p><p class="row" style="margin-top:10px"><button class="ghost sm" data-claimx="1">Falsch, zurücknehmen</button></p></div>`;
   const c=others;
-  return`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><h3>Du warst schon dabei?</h3><p class="hint" style="margin-top:4px">Dann hat dein Browser dich vergessen, zum Beispiel weil du den Link in einem anderen Browser oder über das Homescreen-Icon geöffnet hast. Tipp auf deinen Namen. ${esc(owner)} bestätigt es, dann bist du wieder drin, samt deinen Zielen.</p>
+  return`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><h3>Du warst schon mal hier?</h3><p class="hint" style="margin-top:4px">Dann musst du dich nicht neu anmelden. Tipp einfach auf deinen Namen. ${esc(owner)} bestätigt es, dann bist du wieder drin, samt deinen Zielen.</p>
   <div class="chips" style="margin-top:12px">${c.map(u=>`<button type="button" data-claim="${esc(u)}" data-ch="${esc(ch.id)}">Ich bin ${esc(name(u))}</button>`).join('')}</div>
   ${S.email?'':'<p class="hint" style="margin-top:10px">Hast du deinen Zugang mit E-Mail gesichert? Dann einfach <button class="ghost sm" data-acc="login">anmelden</button>.</p>'}</div>`;
 }
@@ -820,7 +823,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798801728';
+const BUILD='1798802882';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
