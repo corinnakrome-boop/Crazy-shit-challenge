@@ -6,6 +6,11 @@ service cloud.firestore {
     // Neues Gerät: Die Erstellerin der Challenge hat bestätigt, dass dieses Konto die Person mit der alten Kennung ist
     function linked() { return exists(/databases/$(database)/documents/links/$(request.auth.uid)); }
     function isMe(u) { return u == me() || (linked() && get(/databases/$(database)/documents/links/$(request.auth.uid)).data.old == u); }
+    // Die alte Kennung muss in dieser Challenge wirklich mitspielen (ihr erstes Ziel heißt immer <challenge>~<kennung>)
+    function playsIn(cid, u) {
+      return exists(/databases/$(database)/documents/goals/$(cid + '~' + u))
+        && get(/databases/$(database)/documents/goals/$(cid + '~' + u)).data.uid == u;
+    }
     function chOwner(cid) {
       return exists(/databases/$(database)/documents/challenges/$(cid))
         && isMe(get(/databases/$(database)/documents/challenges/$(cid)).data.by);
@@ -55,7 +60,8 @@ service cloud.firestore {
     // Neues Gerät verknüpfen: nur die Erstellerin der Challenge bestätigt oder lehnt ab
     match /links/{uid} {
       allow read: if signedIn();
-      allow create, update: if signedIn() && uid != me() && request.resource.data.by == me() && chOwner(request.resource.data.ch);
+      allow create, update: if signedIn() && uid != me() && request.resource.data.by == me() && chOwner(request.resource.data.ch)
+        && (request.resource.data.old == null || playsIn(request.resource.data.ch, request.resource.data.old));
       allow delete: if signedIn() && chOwner(resource.data.ch);
     }
   }
