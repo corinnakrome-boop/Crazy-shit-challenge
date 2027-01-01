@@ -554,8 +554,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-claim],[data-claimx],[data-linkok],[data-linkno]');if(!b)return;
   if(b.dataset.claim!==undefined){const k=safe(S.uid),p={...(S.players[k]||{}),uid:S.uid,nick:(S.players[k]&&S.players[k].nick)||name(b.dataset.claim),claim:{ch:b.dataset.ch,old:b.dataset.claim,at:Date.now()}};if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}}
   else if(b.dataset.claimx!==undefined){const k=safe(S.uid),p={...(S.players[k]||{})};delete p.claim;if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}}
-  else if(b.dataset.linkok!==undefined){const l={old:b.dataset.old,ch:b.dataset.ch,by:S.me,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkok).set(l))){S.links[b.dataset.linkok]=l;msg('Bestätigt.');render()}}
-  else{const l={old:null,rejected:true,ch:b.dataset.ch,by:S.me,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkno).set(l))){S.links[b.dataset.linkno]=l;render()}}
+  else if(b.dataset.linkok!==undefined){const l={old:b.dataset.old,ch:b.dataset.ch,by:S.uid,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkok).set(l))){S.links[b.dataset.linkok]=l;msg('Bestätigt.');render()}}
+  else{const l={old:null,rejected:true,ch:b.dataset.ch,by:S.uid,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkno).set(l))){S.links[b.dataset.linkno]=l;render()}}
 });
 function renderCh(ch){
   const{cur,started,ended,pi}=status(ch),solo=isSolo(ch),live=started&&!ended;
@@ -722,14 +722,16 @@ function bindCh(ch,mine,cur,pi){
     const t=b.dataset.poke,box=$('pk-'+t),who=name(b.dataset.who);
     if(box.innerHTML){box.innerHTML='';return}
     const list=POKES.concat([`Noch ${b.dataset.rest}, das packst du!`]);
-    box.innerHTML=`<div class="pokes">${list.map((p,i)=>`<button class="sm" data-pi="${i}" style="font-weight:500">${esc(p)}</button>`).join('')}</div>`;
-    box.querySelectorAll('[data-pi]').forEach(x=>x.onclick=async()=>{
-      const text=list[+x.dataset.pi],vid='poke~'+t+'~'+safe(S.me),v={kind:'poke',target:t,ch:ch.id,voter:S.me,text,at:Date.now()};
+    box.innerHTML=`<div class="pokes">${list.map((p,i)=>`<button class="sm" data-pi="${i}" style="font-weight:500">${esc(p)}</button>`).join('')}</div><form class="row pkown" style="margin-top:8px"><input maxlength="140" placeholder="Oder schreib selbst etwas" aria-label="Eigene Nachricht" style="flex:1 1 10em"><button type="submit">Senden</button></form>`;
+    const send=async text=>{
+      const vid='poke~'+t+'~'+safe(S.me),v={kind:'poke',target:t,ch:ch.id,voter:S.me,text,at:Date.now()};
       if(!await w(()=>D('votes/'+vid).set(v)))return;
       S.votes[vid]=v;
       const msgTxt=`${who}, ${text} (${ch.name}: ${location.href.split('#')[0]}#c-${ch.id})`;
       box.innerHTML=`<p class="meta" style="margin-top:8px">Angestupst! ${esc(who)} sieht es in der App. <a class="link" href="https://wa.me/?text=${encodeURIComponent(msgTxt)}" target="_blank" rel="noopener">Auch per WhatsApp schicken</a></p>`;
-    });
+    };
+    box.querySelectorAll('[data-pi]').forEach(x=>x.onclick=()=>send(list[+x.dataset.pi]));
+    box.querySelector('.pkown').onsubmit=e=>{e.preventDefault();const i=e.target.querySelector('input'),v=i.value.trim();if(!v)return;i.blur();send(v)};
   });
   const pid=ch.id+'~'+safe(S.me);
   on('b_paid',async()=>{const p={ch:ch.id,uid:S.me,amount:owes(ch,S.me),at:Date.now()};if(await w(()=>D('paid/'+pid).set(p))){S.paid[pid]=p;render()}});
@@ -816,7 +818,7 @@ async function connectClaude(){
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798800679';
+const BUILD='1798801485';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
