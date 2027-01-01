@@ -186,7 +186,7 @@ const AREAS=['Sport','Meditation','Lesen','Ernährung','Schlaf','Kreativ','Sonst
 const AVC=['#bfe3ff','#ffd6cf','#d9f2dc','#e9ddff','#ffe8b8','#cdeff0','#f9d5ec','#dfe6ee'];
 const POKES=['Komm, du schaffst das!','Ich glaub an dich!','Los, ich will nicht für dich zahlen 😅','Heute ist ein guter Tag dafür!'];
 
-const S={ch:{},goals:{},checks:{},votes:{},players:{},paid:{},loaded:0,plLoaded:false,me:null,names:{},mode:null};
+const S={ch:{},goals:{},checks:{},votes:{},players:{},paid:{},links:{},loaded:0,plLoaded:false,me:null,uid:null,names:{},mode:null};
 let pick=new Set(),pickVals={},pickGoal={};
 function initPick(ch){pick.clear();pickVals={};pickGoal={};const ci=PRESETS.findIndex(p=>p.custom);
   for(const g of myGoals(ch.id)){let i=PRESETS.findIndex(p=>!p.custom&&p.what===g.what&&p.unit===g.unit);if(i<0){if(pickGoal[ci])continue;i=ci}
@@ -277,8 +277,8 @@ function paidOf(ch,uid){const p=S.paid[ch.id+'~'+safe(uid)];return p?+p.amount||
 const openOf=(ch,uid)=>r2(Math.max(0,owes(ch,uid)-paidOf(ch,uid)));
 
 /* ===== Beispiel-Challenge (nur im Browser, wird nie gespeichert) ===== */
-const KEYS={challenges:'ch',goals:'goals',checkins:'checks',votes:'votes',players:'players',paid:'paid'};
-const DEMO={ch:{},goals:{},checks:{},votes:{},players:{},paid:{}};
+const KEYS={challenges:'ch',goals:'goals',checkins:'checks',votes:'votes',players:'players',paid:'paid',links:'links'};
+const DEMO={ch:{},goals:{},checks:{},votes:{},players:{},paid:{},links:{}};
 function D(path){ // wie db.doc, aber Beispiel-Daten bleiben lokal
   const[c,id]=path.split('/');
   if(!id.includes('demo'))return db.doc(path);
@@ -327,7 +327,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render
 addEventListener('hashchange',e=>{editing=null;pickGoal={};delGoal=null;delCh=false;pick.clear();pickVals={};showPrev=false;render();const m=$('meine');if(m&&!location.hash.slice(1)&&/#c-/.test(e.oldURL||''))m.scrollIntoView();else scrollTo(0,0)});
 
 function renderName(){
-  $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig.</p>
+  $('app').innerHTML=`<div class="card"><h3>Wie heißt du?</h3><p class="meta">So sehen dich deine Freunde. Kein Konto, keine Mail nötig. Du warst schon dabei? Gib deinen Namen ein, in der Challenge findest du dich dann wieder.</p>
   <form id="fname"><input id="u_name" maxlength="30" required placeholder="Dein Name" style="margin-top:14px"><button class="pri wide" type="submit" style="margin-top:12px">Los geht's</button></form></div>
   <p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Ich spiele schon mit: anmelden</button></p>`;bindAcc($('app'));
   $('fname').onsubmit=async e=>{e.preventDefault();const n=$('u_name').value.trim();if(!n)return;$('u_name').blur();const pid=safe(S.me),p={uid:S.me,nick:n};S.players[pid]=p;await w(()=>D('players/'+pid).set(p));render()};
@@ -385,7 +385,7 @@ function openAcc(mode){
 function accHTML(where){
   if(S.mode!=='firebase')return'';
   if(S.email)return where==='home'?`<p class="hint" style="text-align:center;margin-top:18px">Dein Zugang ist gesichert (${esc(S.email)}). Auf einem anderen Gerät: „Anmelden“ wählen.</p>`:'';
-  if(where==='banner')return`<div class="card" style="margin:0 0 16px;border:1.5px solid var(--pri)"><b>Sichere deinen Zugang</b><p class="hint" style="margin-top:4px">Sonst können deine Challenges verloren gehen, wenn der Browser seine Daten löscht. Damit öffnest du sie auch auf anderen Geräten.</p><div class="row" style="margin-top:10px"><button class="pri sm" data-acc="secure">Zugang sichern</button><button class="ghost sm" data-acc="login">Schon gesichert? Anmelden</button></div></div>`;
+  if(where==='banner')return`<div class="card" style="margin:0 0 16px;border:1.5px solid var(--pri)"><b>Sichere deinen Zugang</b><p class="hint" style="margin-top:4px">Dauert 10 Sekunden. Sonst erkennt dich die App nicht wieder, wenn du den Link in einem anderen Browser, über das Homescreen-Icon oder auf einem anderen Gerät öffnest, oder wenn Safari nach ein paar Tagen die Daten löscht.</p><div class="row" style="margin-top:10px"><button class="pri sm" data-acc="secure">Zugang sichern</button><button class="ghost sm" data-acc="login">Schon gesichert? Anmelden</button></div></div>`;
   return`<p style="text-align:center;margin-top:14px"><button class="ghost sm" data-acc="login">Schon einen Zugang? Anmelden</button></p>`;
 }
 function bindAcc(root){(root||document).querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>openAcc(b.dataset.acc))}
@@ -424,7 +424,7 @@ function renderHome(list){
     </article>`;
   }).join('<div style="height:12px"></div>');
   let tot=0;for(const ch of list)tot+=own(ch,S.me).left;tot=r2(tot);
-  $('app').innerHTML=`${list.length?accHTML('banner'):''}<h1 style="font-size:clamp(30px,8vw,44px)">Dieses Jahr ziehst du's durch.</h1>
+  $('app').innerHTML=`${approveHTML(list)}${list.length?accHTML('banner'):''}<h1 style="font-size:clamp(30px,8vw,44px)">Dieses Jahr ziehst du's durch.</h1>
   <p class="lead" style="font-size:clamp(17px,4.5vw,20px)">Schaffst du deine selbst gesetzte Challenge nicht, <b>müssen deine Freunde dafür zahlen.</b> Das Geld geht an mosaique.</p>
   <details class="card howbox" style="margin-top:18px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}
   <p class="meta" style="margin-top:16px">Höchstens 2 € pro Woche, nie mehr als 8 € pro Challenge, auch mit bis zu ${MAXGOALS} Zielen. Wer sein Wochenziel schafft, kostet die anderen für diese Woche 0 €.</p></details>
@@ -531,6 +531,32 @@ function rankCard(ch){
   const rows=rankOf(ch).map(r=>`<li class="${r.u===S.me?'me':''}"><span class="pl">${r.place}.</span><span class="nm"><b${r.u===S.me?'':` data-uid="${esc(r.u)}"`}>${r.u===S.me?'Du':esc(name(r.u))}</b><span class="bar ${r.avg>=100?'ok':''}"><span style="width:${r.avg}%"></span></span></span><span class="pc"><b>${r.avg} %</b><small>${r.week==null?'Joker':'diese Woche '+r.week+' %'}</small></span></li>`).join('');
   return `<h2>Rangliste</h2><div class="card"><ol class="rank">${rows}</ol><p class="hint" style="margin-top:12px">Platz nach dem Durchschnitt aller Wochen seit dem Einstieg. Pro Woche zählen höchstens 100 % vom eigenen Ziel.</p></div>`;
 }
+/* Neues Gerät oder Browser: Person wiederfinden, die Erstellerin bestätigt */
+function claimHTML(ch,others){
+  if(S.mode!=='firebase'||!others.length||ch.demo)return'';
+  const me=S.players[safe(S.uid)]||{},cl=me.claim&&me.claim.ch===ch.id?me.claim:null,lk=S.links[S.uid],owner=name(ch.by);
+  if(cl&&lk&&lk.rejected&&lk.ch===ch.id)return`<div class="card" style="margin-bottom:12px"><p><b>${esc(owner)} hat nicht bestätigt</b>, dass du ${esc(name(cl.old))} bist.</p><p class="row" style="margin-top:10px"><button class="ghost sm" data-claimx="1">Anfrage zurücknehmen</button></p></div>`;
+  if(cl)return`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><p><b>Fast geschafft!</b> ${esc(owner)} muss noch bestätigen, dass du ${esc(name(cl.old))} bist. Sag am besten kurz Bescheid. Danach bist du automatisch wieder drin, samt deinen Zielen.</p><p class="row" style="margin-top:10px"><button class="ghost sm" data-claimx="1">Falsch, zurücknehmen</button></p></div>`;
+  const c=others;
+  return`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><h3>Du warst schon dabei?</h3><p class="hint" style="margin-top:4px">Dann hat dein Browser dich vergessen, zum Beispiel weil du den Link in einem anderen Browser oder über das Homescreen-Icon geöffnet hast. Tipp auf deinen Namen. ${esc(owner)} bestätigt es, dann bist du wieder drin, samt deinen Zielen.</p>
+  <div class="chips" style="margin-top:12px">${c.map(u=>`<button type="button" data-claim="${esc(u)}" data-ch="${esc(ch.id)}">Ich bin ${esc(name(u))}</button>`).join('')}</div>
+  ${S.email?'':'<p class="hint" style="margin-top:10px">Hast du deinen Zugang mit E-Mail gesichert? Dann einfach <button class="ghost sm" data-acc="login">anmelden</button>.</p>'}</div>`;
+}
+function pendingClaims(ch){
+  if(S.mode!=='firebase'||ch.by!==S.me)return[];
+  return Object.values(S.players).filter(p=>p.claim&&p.claim.ch===ch.id&&p.uid&&p.uid!==S.uid&&!S.links[p.uid]&&goalsOf(ch.id).some(g=>g.uid===p.claim.old));
+}
+function approveHTML(chs){
+  const rows=chs.flatMap(ch=>pendingClaims(ch).map(p=>`<div class="card" style="margin-bottom:12px;border:1.5px solid var(--pri)"><p><b>${esc(p.nick||'Jemand')}</b> sagt, er oder sie ist <b>${esc(name(p.claim.old))}</b> in „${esc(ch.name)}“ und hat nur ein neues Gerät oder einen anderen Browser. Bestätige nur, wenn du sicher bist, zum Beispiel weil ihr gerade schreibt.</p><div class="row" style="margin-top:10px"><button class="pri sm" data-linkok="${esc(p.uid)}" data-ch="${esc(ch.id)}" data-old="${esc(p.claim.old)}">Ja, das ist ${esc(name(p.claim.old))}</button><button class="ghost sm" data-linkno="${esc(p.uid)}" data-ch="${esc(ch.id)}">Nein</button></div></div>`));
+  return rows.join('');
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-claim],[data-claimx],[data-linkok],[data-linkno]');if(!b)return;
+  if(b.dataset.claim!==undefined){const k=safe(S.uid),p={...(S.players[k]||{}),uid:S.uid,nick:(S.players[k]&&S.players[k].nick)||name(b.dataset.claim),claim:{ch:b.dataset.ch,old:b.dataset.claim,at:Date.now()}};if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}}
+  else if(b.dataset.claimx!==undefined){const k=safe(S.uid),p={...(S.players[k]||{})};delete p.claim;if(await w(()=>D('players/'+k).set(p))){S.players[k]=p;render()}}
+  else if(b.dataset.linkok!==undefined){const l={old:b.dataset.old,ch:b.dataset.ch,by:S.me,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkok).set(l))){S.links[b.dataset.linkok]=l;msg('Bestätigt.');render()}}
+  else{const l={old:null,rejected:true,ch:b.dataset.ch,by:S.me,at:Date.now()};if(await w(()=>D('links/'+b.dataset.linkno).set(l))){S.links[b.dataset.linkno]=l;render()}}
+});
 function renderCh(ch){
   const{cur,started,ended,pi}=status(ch),solo=isSolo(ch),live=started&&!ended;
   const[ra,rb]=range(ch,pi);
@@ -543,7 +569,7 @@ function renderCh(ch){
   if(!S.me)me='<div class="card">Verbinde …</div>';
   else if(!mine.length){
     me=solo&&players.length?'<div class="card">Das ist eine Solo-Challenge.</div>':ended?'<div class="card">Diese Challenge ist vorbei.</div>':
-      `${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}${started?'<p class="hint" style="margin-top:10px">🔒 Die Challenge läuft schon. Deine Ziele sind ab dem Beitreten eingelockt, wähl sie also gut.</p>':''}</div>`;
+      `${claimHTML(ch,others)}${others.length?`<div class="card" style="margin-bottom:12px"><h3>Du bist eingeladen!</h3><p class="hint">${others.slice(0,3).map(u=>esc(name(u))).join(', ')}${others.length>3?' und andere':''} ${others.length>1?'machen':'macht'} schon mit. So geht's:</p><ol class="steps" style="margin-top:14px;gap:12px"><li><span><b>Setz dir ein Ziel, das du wirklich schaffst.</b>Zum Beispiel 50 Liegestütze pro Woche. Es zählt nur dein eigenes Ziel.</span></li><li><span><b>Trag ein, was du geschafft hast.</b>Dein Spendenkonto startet mit ${eur((+ch.amt||AMT)*Math.max(1,ch.count-Math.max(0,cur)))} und wird mit jedem Fortschritt weniger.</span></li><li><span><b>Was übrig bleibt, wird gespendet.</b>Schaffst du dein Ziel nicht, <strong style="color:var(--ink)">zahlen die anderen</strong> den Rest für dich an mosaique. Und du für sie.</span></li></ol></div>`:''}<div class="card"><h3>Was nimmst du dir vor?</h3>${live&&cur>0?'<p class="hint">Die Challenge läuft schon. Du steigst ab dieser Woche ein.</p>':''}${pickerForm(MAXGOALS,true)}${started?'<p class="hint" style="margin-top:10px">🔒 Die Challenge läuft schon. Deine Ziele sind ab dem Beitreten eingelockt, wähl sie also gut.</p>':''}</div>`;
   } else {
     const ed=editing&&editing!=='new'&&editing!=='pick'?S.goals[editing]:null;
     const parts=mine.map(g=>ed&&ed.id===g.id?`<div class="card"><h3>${started?'Uhrzeit nachtragen':'Ziel ändern'}</h3>${goalForm(ch,g,started,false)}</div>`
@@ -600,7 +626,7 @@ function renderCh(ch){
   ${players.length>1?`<p class="meta" style="margin-top:10px">Gesamt: ${players.map(u=>{const p=ptsOf(ch,u);return`<span data-uid="${esc(u)}">${esc(name(u))}</span> ${p>0?'+':''}${p}`}).join(' · ')}</p>`:''}</details>`:'';
 
   const startInvite=!solo&&mine.length&&!others.length;
-  $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>
+  $('app').innerHTML=`${ch.demo?'<div class="demo"><span><b>Beispiel</b> mit erfundenen Mitspielern. Probier alles aus, nichts wird gespeichert.</span><button class="sm" id="b_enddemo">Beispiel ausblenden</button></div>':''}<p><a class="link" href="#">‹ Meine Challenges</a></p>${approveHTML([ch])}${myGoals(ch.id).length&&!ch.demo?accHTML('banner'):''}
   <h1 style="font-size:clamp(30px,8vw,40px)">${esc(ch.name)}</h1><p class="meta" style="margin-bottom:22px">${esc(head)} · ${solo?'allein':players.length?plural(players.length,'Person','Leute'):'noch niemand dabei'}</p>
   ${mine.length?`<details class="card howbox" style="margin-bottom:12px"><summary><span><b>So geht's</b><span class="meta" style="display:block;font-weight:400">Antippen zum Aufklappen</span></span></summary>${stepsHTML()}</details>`:''}
   ${started?me+people:people+(mine.length?'<h2>Deine Ziele</h2>':'')+me}${acct}
@@ -621,6 +647,7 @@ function renderCh(ch){
 function bindCh(ch,mine,cur,pi){
   const app=$('app'),on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
   on('b_enddemo',endDemo);
+  bindAcc($('app'));
   const share=async id=>{if(ch.demo){$(id).textContent='Im Beispiel geht das nicht';return}const bs=$(id),u=location.href.split('#')[0]+'#c-'+ch.id;if(navigator.share&&S.mode==='firebase'){try{await navigator.share({title:'CSC – '+ch.name,text:'Mach mit bei meiner Challenge „'+ch.name+'“!',url:u});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(u);bs.textContent='Link kopiert ✓'}catch(e){bs.textContent='Link: '+u}};
   on('b_share',()=>share('b_share'));on('b_share2',()=>share('b_share2'));
   const fg=$('fgoal');
@@ -753,12 +780,13 @@ async function resolveNames(){
 }
 
 function sub(col,key){
-  const t=setTimeout(()=>{if(!S.loaded)$('app').innerHTML='<p class="meta">Die Daten sind gerade nicht erreichbar. Einen Moment …</p>'},10000);
+  const t=setTimeout(()=>{if(col!=='links'&&!S.loaded)$('app').innerHTML='<p class="meta">Die Daten sind gerade nicht erreichbar. Einen Moment …</p>'},10000);
   db.collection(col).onSnapshot(snap=>{
     const m={};snap.docs.forEach(d=>{if(d.exists){const v=d.data();m[d.id]={...v,id:v.id||d.id}}});
-    S[key]={...m,...DEMO[key]};if(!snap.metadata.fromCache){clearTimeout(t);S.loaded++;if(col==='players')S.plLoaded=true}
+    S[key]={...m,...DEMO[key]};
+    if(col==='links'&&S.uid){const l=S.links[S.uid];if(l&&l.old&&S.me!==l.old){S.me=l.old;msg('Bestätigt! Du spielst wieder als '+name(l.old)+'.')}}if(!snap.metadata.fromCache){clearTimeout(t);S.loaded++;if(col==='players')S.plLoaded=true}
     render();
-  },()=>{clearTimeout(t);msg('Verbindung zu den Daten verloren. Lade die Seite neu.')});
+  },()=>{clearTimeout(t);if(col!=='links')msg('Verbindung zu den Daten verloren. Lade die Seite neu.')});
 }
 
 /* ===== Datenbank: Firebase (eigene Website) oder Claude-Artifact ===== */
@@ -770,7 +798,8 @@ async function connectFirebase(){
   if(window.__CSC_EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(fs,'127.0.0.1',8085)}
   await auth.authStateReady();
   if(!auth.currentUser)await signInAnonymously(auth);
-  S.me=auth.currentUser.uid;S.email=auth.currentUser.email||'';
+  S.uid=S.me=auth.currentUser.uid;S.email=auth.currentUser.email||'';
+  try{const l=await F.getDoc(F.doc(fs,'links/'+S.uid));if(l.exists()&&l.data().old)S.me=l.data().old}catch(e){}
   S.acc={
     link:async(m,pw)=>{const r=await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(m,pw));S.email=r.user.email||m},
     login:async(m,pw)=>{await signInWithEmailAndPassword(auth,m,pw);location.hash='';location.reload()},
@@ -783,17 +812,17 @@ async function connectFirebase(){
 async function connectClaude(){
   try{user=await window.claude?.use?.('user')}catch(e){}
   try{db=await window.claude?.use?.('db')}catch(e){}
-  if(user){try{S.me=await user.id()}catch(e){}}
+  if(user){try{S.me=await user.id()}catch(e){}}S.uid=S.me;
   S.mode='claude';
 }
 /* Neue Version sofort laden, auch wenn der Browser die alte Seite noch zwischengespeichert hat */
-const BUILD='1798236635';
+const BUILD='1798800679';
 if(CFG.apiKey&&location.protocol==='https:')fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD&&sessionStorage.getItem('csc-reload')!==m[1]){sessionStorage.setItem('csc-reload',m[1]);location.reload()}}).catch(()=>{});
 (async()=>{
   try{if(CFG.apiKey)await connectFirebase();else await connectClaude()}
   catch(e){console.error(e);db=null}
   if(!db){$('app').innerHTML='<div class="card">Verbindung zur Datenbank hat nicht geklappt. Lade die Seite neu.</div>';return}
-  ['challenges:ch','goals:goals','checkins:checks','votes:votes','players:players','paid:paid'].forEach(x=>{const[c,k]=x.split(':');sub(c,k)});
+  [...['challenges:ch','goals:goals','checkins:checks','votes:votes','players:players','paid:paid'],...(S.mode==='firebase'?['links:links']:[])].forEach(x=>{const[c,k]=x.split(':');sub(c,k)});
 })();
 render();
 }

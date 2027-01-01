@@ -3,51 +3,60 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
+    // Neues Gerät: Die Erstellerin der Challenge hat bestätigt, dass dieses Konto die Person mit der alten Kennung ist
+    function linked() { return exists(/databases/$(database)/documents/links/$(request.auth.uid)); }
+    function isMe(u) { return u == me() || (linked() && get(/databases/$(database)/documents/links/$(request.auth.uid)).data.old == u); }
     function chOwner(cid) {
       return exists(/databases/$(database)/documents/challenges/$(cid))
-        && get(/databases/$(database)/documents/challenges/$(cid)).data.by == me();
+        && isMe(get(/databases/$(database)/documents/challenges/$(cid)).data.by);
     }
     // Eigener Eintrag: beim Anlegen muss er auf mich laufen, beim Ändern muss er schon mir gehören und mir bleiben
-    function ownCreate(f) { return request.resource.data[f] == me(); }
-    function ownUpdate(f) { return resource.data[f] == me() && request.resource.data[f] == me(); }
+    function ownCreate(f) { return isMe(request.resource.data[f]); }
+    function ownUpdate(f) { return isMe(resource.data[f]) && isMe(request.resource.data[f]); }
 
     // Challenge: nur wer sie angelegt hat, darf sie ändern oder löschen
     match /challenges/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && ownCreate('by');
       allow update: if signedIn() && ownUpdate('by');
-      allow delete: if signedIn() && resource.data.by == me();
+      allow delete: if signedIn() && isMe(resource.data.by);
     }
     // Ziele, Einträge, Spenden: jede Person nur ihre eigenen; beim Löschen der Challenge auch die Erstellerin
     match /goals/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && ownCreate('uid');
       allow update: if signedIn() && ownUpdate('uid');
-      allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
+      allow delete: if signedIn() && (isMe(resource.data.uid) || chOwner(resource.data.ch));
     }
     match /checkins/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && ownCreate('uid');
       allow update: if signedIn() && ownUpdate('uid');
-      allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
+      allow delete: if signedIn() && (isMe(resource.data.uid) || chOwner(resource.data.ch));
     }
     match /paid/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && ownCreate('uid');
       allow update: if signedIn() && ownUpdate('uid');
-      allow delete: if signedIn() && (resource.data.uid == me() || chOwner(resource.data.ch));
+      allow delete: if signedIn() && (isMe(resource.data.uid) || chOwner(resource.data.ch));
     }
     // Bravo und Anstupsen: nur im eigenen Namen
     match /votes/{id} {
       allow read: if signedIn();
       allow create: if signedIn() && ownCreate('voter');
       allow update: if signedIn() && ownUpdate('voter');
-      allow delete: if signedIn() && (resource.data.voter == me() || chOwner(resource.data.ch));
+      allow delete: if signedIn() && (isMe(resource.data.voter) || chOwner(resource.data.ch));
     }
     // Spitzname: nur der eigene
     match /players/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && uid == me();
+      allow write: if signedIn() && isMe(uid);
+    }
+    // Neues Gerät verknüpfen: nur die Erstellerin der Challenge bestätigt oder lehnt ab
+    match /links/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && uid != me() && request.resource.data.by == me() && chOwner(request.resource.data.ch);
+      allow delete: if signedIn() && chOwner(resource.data.ch);
     }
   }
 }
